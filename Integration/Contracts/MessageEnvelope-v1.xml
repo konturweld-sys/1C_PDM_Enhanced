@@ -7,10 +7,10 @@
     <Field name="MessageId" type="uuid" required="true" immutable="true"/>
     <Field name="CorrelationId" type="uuid" required="false"/>
     <Field name="CausationId" type="uuid" required="false"/>
-    <Field name="SourceSystemInstance" type="string" required="true"/>
+    <Field name="SourceSystemInstance" type="string" required="true" maxLength="50"/>
     <Field name="EntityId" type="uuid" required="true"/>
-    <Field name="SourceObjectId" type="string" required="true"/>
-    <Field name="EntityType" type="string" required="true"/>
+    <Field name="SourceObjectId" type="string" required="true" maxLength="150"/>
+    <Field name="EntityType" type="string" required="true" maxLength="50"/>
     <Field name="EventType" type="string" required="true"/>
     <Field name="EntityVersion" type="integer" required="true" minimum="1"/>
     <Field name="Timestamp" type="datetime-utc" required="true"/>
@@ -41,7 +41,7 @@
     <Rule>Несовместимое изменение оформляется новой SchemaVersion; существующие потребители не должны терять возможность обработки поддерживаемых версий.</Rule>
   </Compatibility>
   <OpenItems>
-    <Item>Финальные значения EntityType, SourceSystemInstance и формат EntityId сверить с действующим реестром идентичности и EOR.</Item>
+    <Item>SourceSystemInstance — код экземпляра EOR, максимум 50 символов; EntityType — код типа сущности EOR, максимум 50 символов; SourceObjectId — локальный идентификатор объекта источника, максимум 150 символов по EOR. EntityId — UUID корпоративной сущности.</Item>
     <Item>EntityVersion: выбрать и реализовать устойчивый источник версии для PDM-объектов без опоры на время клиента.</Item>
     <Item>Состав Payload определить отдельно для каждого EventType и зафиксировать примерами.</Item>
     <Item>Routing keys, exchange и очереди утвердить после согласования транспортного адаптера и миграционного плана.</Item>
