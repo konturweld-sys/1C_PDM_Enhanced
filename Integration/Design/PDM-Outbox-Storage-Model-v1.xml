@@ -17,10 +17,10 @@
     </Key>
     <Fields>
       <Field name="CreatedAtUtc" kind="Resource" type="DateTime" dateFractions="DateTime" required="true" meaning="Момент создания события источником; UTC."/>
-      <Field name="SourceSystemInstance" kind="Resource" type="String" length="128" allowedLength="Variable" required="true" meaning="Стабильный идентификатор экземпляра системы; окончательное значение назначается по реестру EOR."/>
+      <Field name="SourceSystemInstance" kind="Resource" type="String" length="50" allowedLength="Variable" required="true" meaning="Стабильный идентификатор экземпляра системы; окончательное значение назначается по реестру EOR."/>
       <Field name="EntityId" kind="Resource" type="String" length="36" allowedLength="Variable" required="true" meaning="Корпоративный UUID сущности; не UUID ссылки 1С."/>
-      <Field name="SourceObjectId" kind="Resource" type="String" length="256" allowedLength="Variable" required="true" meaning="Стабильный локальный идентификатор исходного объекта в строковом виде."/>
-      <Field name="EntityType" kind="Resource" type="String" length="128" allowedLength="Variable" required="true"/>
+      <Field name="SourceObjectId" kind="Resource" type="String" length="150" allowedLength="Variable" required="true" meaning="Стабильный локальный идентификатор исходного объекта в строковом виде."/>
+      <Field name="EntityType" kind="Resource" type="String" length="50" allowedLength="Variable" required="true"/>
       <Field name="EventType" kind="Resource" type="String" length="128" allowedLength="Variable" required="true"/>
       <Field name="EntityVersion" kind="Resource" type="Number" digits="15" fractionDigits="0" allowedSign="Nonnegative" required="true" minimum="1"/>
       <Field name="SchemaVersion" kind="Resource" type="Number" digits="5" fractionDigits="0" allowedSign="Nonnegative" required="true" minimum="1"/>
@@ -62,7 +62,7 @@
     <Rule>Хеш SHA-256 хранить как String(64), lowercase hexadecimal.</Rule>
     <Rule>JSON и диагностические тексты хранить как String(0), AllowedLength=Variable; перед сериализацией обеспечить корректную обработку Unicode.</Rule>
     <Rule>Необязательные UUID CorrelationId/CausationId хранить пустой строкой при отсутствии; при сериализации пустое значение не включать в JSON.</Rule>
-    <Rule>Строковые длины 128/256 — проектные ограничения данного адаптера, подлежащие сверке с фактическими идентификаторами и лимитами платформы до создания metadata XML.</Rule>
+    <Rule>SourceSystemInstance и EntityType ограничены 50 символами по кодам ЭкземпляраСистемы и ТипаСущности в EOR; SourceObjectId ограничен 150 символами по ЛокальныеОбъекты. Значения сверены с текущими метаданными EOR. EventType остаётся отдельным строковым кодом с лимитом 128 до утверждения каталога событий.</Rule>
   </1CTypeMapping>
   <AcceptanceGates>
     <Gate id="G1">На целевой платформе 8.3.12 конфигуратор принимает тестовый информационный регистр с указанными типами и квалификаторами.</Gate>
