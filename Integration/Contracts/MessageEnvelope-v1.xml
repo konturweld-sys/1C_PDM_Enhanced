@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IntegrationContract name="CorporateIntegrationMessage" version="1" format="JSON" status="design">
+  <Purpose>Единый версионируемый конверт событий между адаптерами корпоративных систем через RabbitMQ.</Purpose>
+  <DeliverySemantics>AtLeastOnce</DeliverySemantics>
+  <ConsumerRequirement>Идемпотентная обработка по MessageId; повторная доставка ожидаема.</ConsumerRequirement>
+  <Fields>
+    <Field name="MessageId" type="uuid" required="true" immutable="true"/>
+    <Field name="CorrelationId" type="uuid" required="false"/>
+    <Field name="CausationId" type="uuid" required="false"/>
+    <Field name="SourceSystemInstance" type="string" required="true"/>
+    <Field name="EntityId" type="uuid" required="true"/>
+    <Field name="SourceObjectId" type="string" required="true"/>
+    <Field name="EntityType" type="string" required="true"/>
+    <Field name="EventType" type="string" required="true"/>
+    <Field name="EntityVersion" type="integer" required="true" minimum="1"/>
+    <Field name="Timestamp" type="datetime-utc" required="true"/>
+    <Field name="SchemaVersion" type="integer" required="true" minimum="1"/>
+    <Field name="Payload" type="json-object" required="true"/>
+  </Fields>
+  <Rules>
+    <Rule id="R1">MessageId создаётся один раз при формировании события и не меняется при повторных попытках доставки.</Rule>
+    <Rule id="R2">EntityId — устойчивый корпоративный UUID сущности; SourceObjectId — идентификатор объекта в системе-источнике.</Rule>
+    <Rule id="R3">EntityVersion монотонно увеличивается в пределах EntityId и EntityType; правило выделения версии должно быть атомарным в системе-владельце.</Rule>
+    <Rule id="R4">Payload содержит данные конкретного события, а не полную периодическую выгрузку справочника.</Rule>
+    <Rule id="R5">ACK отправляется только после фиксации результата обработки и записи Inbox в одной транзакции.</Rule>
+    <Rule id="R6">Повтор MessageId с тем же SHA-256 канонического JSON считается повторной доставкой; тот же MessageId с другим хешем считается конфликтом.</Rule>
+    <Rule id="R7">Exactly-once не гарантируется; используется at-least-once с идемпотентностью.</Rule>
+    <Rule id="R8">События разных бизнес-смыслов не смешиваются: создание, изменение состояния жизненного цикла, вывод из эксплуатации и физическое удаление — разные EventType.</Rule>
+    <Rule id="R9">Новый адаптер подключается к контракту без изменения ядра и существующих адаптеров.</Rule>
+  </Rules>
+  <EventTypes>
+    <Event name="nomenclature.created" entityType="Nomenclature"/>
+    <Event name="nomenclature.lifecycle.changed" entityType="Nomenclature"/>
+    <Event name="nomenclature.retired" entityType="Nomenclature"/>
+    <Event name="nomenclature.deleted" entityType="Nomenclature"/>
+    <Event name="nomenclature-kind.created" entityType="NomenclatureKind"/>
+    <Event name="nomenclature-kind.changed" entityType="NomenclatureKind"/>
+  </EventTypes>
+  <Compatibility>
+    <Rule>Изменение необязательных полей допускается в пределах совместимой SchemaVersion.</Rule>
+    <Rule>Несовместимое изменение оформляется новой SchemaVersion; существующие потребители не должны терять возможность обработки поддерживаемых версий.</Rule>
+  </Compatibility>
+  <OpenItems>
+    <Item>Финальные значения EntityType, SourceSystemInstance и формат EntityId сверить с действующим реестром идентичности и EOR.</Item>
+    <Item>EntityVersion: выбрать и реализовать устойчивый источник версии для PDM-объектов без опоры на время клиента.</Item>
+    <Item>Состав Payload определить отдельно для каждого EventType и зафиксировать примерами.</Item>
+    <Item>Routing keys, exchange и очереди утвердить после согласования транспортного адаптера и миграционного плана.</Item>
+  </OpenItems>
+</IntegrationContract>
