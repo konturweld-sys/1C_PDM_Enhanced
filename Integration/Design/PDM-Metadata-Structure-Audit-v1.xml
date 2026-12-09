@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IntegrationMetadataAudit version="1.0" repository="konturweld-sys/1C_PDM_Enhanced" branch="main" baselineCommit="4b87bcce653d2590816a13ad506a8c5957fb02b8">
+  <Purpose>Фиксация фактической структуры штатной XML-выгрузки перед созданием метаданных Outbox.</Purpose>
+  <Configuration>
+    <File path="Configuration.xml" metadataObjectVersion="2.6" uuid="a73c6d77-9e85-429f-b35e-11869be3eef9"/>
+    <DeclaredCompatibilityMode>Version8_3_12</DeclaredCompatibilityMode>
+    <DeclaredExtensionCompatibilityMode>Version8_3_12</DeclaredExtensionCompatibilityMode>
+    <DefaultRunMode>OrdinaryApplication</DefaultRunMode>
+    <NamePrefix>кад</NamePrefix>
+    <DumpInfo path="ConfigDumpInfo.xml" format="Hierarchical" version="2.6"/>
+    <Note>Compatibility mode — свойство конфигурации, а не доказательство фактической версии платформы, которой выполнялась выгрузка.</Note>
+  </Configuration>
+  <ObservedMetadata>
+    <InformationRegister path="InformationRegisters/ПДМ_СтатусыСинхронизацииСERP.xml" uuid="30771e9a-f57c-4de2-83d0-a294eddba2e5" metadataObjectVersion="2.6" periodicity="Nonperiodical" writeMode="Independent" dataLockControlMode="Managed" dataHistory="DontUse">
+      <Dimension name="Номенклатура" uuid="35769f6d-7e1c-4486-bbc2-937a79ae9ee7" type="cfg:CatalogRef.Номенклатура"/>
+      <Resource name="Статус" uuid="ff4f7413-e5c0-4919-a823-020665bfc9cb" type="xs:string" length="30" allowedLength="Variable"/>
+      <Resource name="ДатаОбновления" uuid="cbbc3da9-2925-40f8-aa70-06636e7c1eff" type="xs:dateTime" dateFractions="DateTime"/>
+      <Resource name="ОписаниеОшибки" uuid="e5712df7-b7d7-4411-a307-36a10f38c9c7" type="xs:string" length="0" allowedLength="Variable"/>
+      <GeneratedTypes count="7">Для регистра присутствуют Record, Manager, Selection, List, RecordSet, RecordKey, RecordManager; каждому типу заданы отдельные TypeId и ValueId.</GeneratedTypes>
+    </InformationRegister>
+    <InformationRegister path="InformationRegisters/ПДМ_НастройкиИнтеграцииRabbitMQ.xml" uuid="4e2ccf42-e16e-41d5-ad82-b6dfa8146020" metadataObjectVersion="2.6" periodicity="Nonperiodical" writeMode="Independent" dataLockControlMode="Managed"/>
+  </ObservedMetadata>
+  <ConfigurationChildren>
+    <Object type="CommonModule" name="ПДМ_ИнтеграцияRabbitMQ"/>
+    <Object type="CommonModule" name="ПДМ_ИнтеграцияВызов"/>
+    <Object type="CommonModule" name="ПДМ_ЧтениеСтатусовИзERP"/>
+    <Object type="CommonModule" name="ПДМ_РегламентныеЗаданияСервер"/>
+    <Object type="CommonModule" name="ПДМ_ЖурналИнтеграции"/>
+    <Object type="InformationRegister" name="ПДМ_СтатусыСинхронизацииСERP"/>
+    <Object type="InformationRegister" name="ПДМ_НастройкиИнтеграцииRabbitMQ"/>
+  </ConfigurationChildren>
+  <DumpInfoRules>
+    <Rule>Новый объект должен быть добавлен в Configuration.xml в соответствующий ChildObjects с уникальным именем.</Rule>
+    <Rule>Новый объект и все его дочерние метаданные должны получить уникальные UUID и записи Metadata в ConfigDumpInfo.xml.</Rule>
+    <Rule>Для модулей и форм ConfigDumpInfo содержит отдельные Metadata entries с суффиксами Module или Form.</Rule>
+    <Rule>ConfigVersion требуется согласовать с реальным форматом выгрузки; произвольные значения не генерировать.</Rule>
+  </DumpInfoRules>
+  <ValidationStatus>
+    <XmlStructure>Изучены реальные XML-примеры и структура файлов; проверка конфигуратором не выполнялась.</XmlStructure>
+    <PlatformImportValidation>Pending</PlatformImportValidation>
+    <OpenItems>
+      <Item>Уточнить фактическую версию платформы и способ штатной выгрузки, соответствующие этой ветке конфигурации.</Item>
+      <Item>Проверить, какие типы 1С и ограничения платформы 8.3.12 допустимы для ключа MessageId, хранения JSON и SHA-256.</Item>
+      <Item>Подтвердить UUID/TypeId/ValueId и правила вычисления configVersion штатным конфигуратором.</Item>
+      <Item>Уточнить транзакционную семантику записи Outbox из расширения в обработчиках записи исходных объектов.</Item>
+    </OpenItems>
+  </ValidationStatus>
+</IntegrationMetadataAudit>
