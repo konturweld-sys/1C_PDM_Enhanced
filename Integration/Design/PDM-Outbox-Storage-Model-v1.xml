@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StorageModel system="PDM" version="1" status="proposed" platformCompatibility="8.3.12">
+  <Purpose>Точная проектная модель хранения Outbox в штатной XML-конфигурации 1С. Не является экспортом метаданных конфигуратора.</Purpose>
+  <DesignPrinciples>
+    <Item>Outbox — неизменяемый журнал событий, а не регистр текущих статусов синхронизации.</Item>
+    <Item>MessageId создаётся один раз при фиксации события и сохраняется при всех повторных доставках.</Item>
+    <Item>EnvelopeJson — неизменяемое сериализованное представление всего конверта; повторная отправка не пересобирает сообщение из изменившегося объекта.</Item>
+    <Item>Все временные значения в интеграционном контракте нормализуются к UTC до сериализации. Значения ДатаВремя в 1С не содержат часового пояса; суффикс Utc означает договорённую интерпретацию значения.</Item>
+    <Item>Вспомогательные строковые поля проверяются адаптером по контракту; строки не заменяют бизнес-валидацию.</Item>
+  </DesignPrinciples>
+  <Register name="ПДМ_OutboxИнтеграции" metadataType="InformationRegister" periodicity="Nonperiodical" writeMode="Independent" dataLockControlMode="Managed" dataHistory="DontUse">
+    <Key>
+      <Dimension name="MessageId" type="String" length="36" allowedLength="Variable" required="true" unique="true">
+        <Rule>Канонический UUID в формате xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx, lowercase, с дефисами.</Rule>
+        <Rule>Это единственное измерение регистра. Уникальность ключа обеспечивается ключом регистра; конкурентная запись дополнительно защищается управляемой блокировкой по MessageId в транзакции.</Rule>
+      </Dimension>
+    </Key>
+    <Fields>
+      <Field name="CreatedAtUtc" kind="Resource" type="DateTime" dateFractions="DateTime" required="true" meaning="Момент создания события источником; UTC."/>
+      <Field name="SourceSystemInstance" kind="Resource" type="String" length="128" allowedLength="Variable" required="true" meaning="Стабильный идентификатор экземпляра системы; окончательное значение назначается по реестру EOR."/>
+      <Field name="EntityId" kind="Resource" type="String" length="36" allowedLength="Variable" required="true" meaning="Корпоративный UUID сущности; не UUID ссылки 1С."/>
+      <Field name="SourceObjectId" kind="Resource" type="String" length="256" allowedLength="Variable" required="true" meaning="Стабильный локальный идентификатор исходного объекта в строковом виде."/>
+      <Field name="EntityType" kind="Resource" type="String" length="128" allowedLength="Variable" required="true"/>
+      <Field name="EventType" kind="Resource" type="String" length="128" allowedLength="Variable" required="true"/>
+      <Field name="EntityVersion" kind="Resource" type="Number" digits="15" fractionDigits="0" allowedSign="Nonnegative" required="true" minimum="1"/>
+      <Field name="SchemaVersion" kind="Resource" type="Number" digits="5" fractionDigits="0" allowedSign="Nonnegative" required="true" minimum="1"/>
+      <Field name="EventTimestampUtc" kind="Resource" type="DateTime" dateFractions="DateTime" required="true"/>
+      <Field name="CorrelationId" kind="Resource" type="String" length="36" allowedLength="Variable" required="false" emptyMeansAbsent="true"/>
+      <Field name="CausationId" kind="Resource" type="String" length="36" allowedLength="Variable" required="false" emptyMeansAbsent="true"/>
+      <Field name="EnvelopeJson" kind="Resource" type="String" length="0" allowedLength="Variable" required="true" format="UTF-8 JSON text" meaning="Полный неизменяемый Envelope, включая Payload."/>
+      <Field name="EnvelopeHash" kind="Resource" type="String" length="64" allowedLength="Variable" required="true" algorithm="SHA-256" meaning="Hex lowercase от SHA-256 UTF-8 байтов канонического JSON всего Envelope."/>
+      <Field name="DeliveryState" kind="Resource" type="String" length="16" allowedLength="Variable" required="true" values="Pending;InFlight;Published;RetryWait;DeadLetter"/>
+      <Field name="AttemptCount" kind="Resource" type="Number" digits="10" fractionDigits="0" allowedSign="Nonnegative" required="true" default="0"/>
+      <Field name="NextAttemptAtUtc" kind="Resource" type="DateTime" dateFractions="DateTime" required="false"/>
+      <Field name="LastAttemptAtUtc" kind="Resource" type="DateTime" dateFractions="DateTime" required="false"/>
+      <Field name="LeaseOwner" kind="Resource" type="String" length="128" allowedLength="Variable" required="false" meaning="Идентификатор диспетчера/сеанса, захватившего запись."/>
+      <Field name="LeaseUntilUtc" kind="Resource" type="DateTime" dateFractions="DateTime" required="false" meaning="Срок аренды InFlight; после истечения запись может быть повторно захвачена."/>
+      <Field name="LastError" kind="Resource" type="String" length="0" allowedLength="Variable" required="false"/>
+      <Field name="PublishedAtUtc" kind="Resource" type="DateTime" dateFractions="DateTime" required="false" meaning="Время подтверждённой публикации и маршрутизации."/>
+    </Fields>
+  </Register>
+  <StateMachine>
+    <Transition from="Pending" to="InFlight">Диспетчер атомарно захватил запись и установил LeaseOwner/LeaseUntilUtc.</Transition>
+    <Transition from="RetryWait" to="InFlight">Наступил NextAttemptAtUtc; запись захвачена с проверкой срока и блокировкой.</Transition>
+    <Transition from="InFlight" to="Published">Транспорт вернул Publisher Confirm ACK и подтверждена маршрутизация через mandatory return handling; зафиксировать PublishedAtUtc.</Transition>
+    <Transition from="InFlight" to="RetryWait">Временная транспортная ошибка или истёкшая аренда; назначить NextAttemptAtUtc по backoff.</Transition>
+    <Transition from="InFlight" to="DeadLetter">Исчерпан утверждённый лимит попыток либо ошибка классифицирована как постоянная.</Transition>
+    <Rule>Нельзя переводить запись в Published на основании BasicPublish, успешного вызова DLL, отсутствия исключения или AMQP transaction commit без publisher confirms и проверки unroutable return.</Rule>
+    <Rule>Текущая PinkRabbitMQ не обеспечивает требуемую комбинацию Publisher Confirms + mandatory; до замены/доработки транспорта автоматический перевод в Published запрещён.</Rule>
+  </StateMachine>
+  <AtomicityAndConcurrency>
+    <Capture>Создание Outbox-записи должно участвовать в той же транзакции 1С, что и запись исходного объекта. Если используемый обработчик расширения не гарантирует общую транзакцию, событие нельзя считать надёжным Outbox; публикацию не включать.</Capture>
+    <Claim>Захват одной записи: начать транзакцию, установить управляемую блокировку по измерению MessageId, перечитать запись, проверить состояние и lease, изменить на InFlight, записать и зафиксировать транзакцию. Сетевой вызов RabbitMQ выполняется вне транзакции 1С.</Claim>
+    <Complete>После ответа транспорта отдельная короткая транзакция с блокировкой того же MessageId фиксирует Published либо RetryWait/DeadLetter.</Complete>
+    <Recovery>InFlight с LeaseUntilUtc меньше текущего UTC времени разрешается захватить повторно. Повторная публикация допустима и ожидаема; consumer обязан быть идемпотентным.</Recovery>
+    <Immutable>MessageId, EnvelopeJson, EnvelopeHash и поля конверта после первой записи не изменяются. Повторная попытка меняет только поля доставки.</Immutable>
+    <Indexing>Измерение MessageId образует ключ регистра. DeliveryState и NextAttemptAtUtc являются ресурсами и не образуют отдельного ключевого индекса. Производительность выборки ожидающих записей должна быть измерена на реальном объёме; при необходимости отдельный индексный механизм проектируется до включения промышленного диспетчера, без изменения уникальности MessageId.</Indexing>
+  </AtomicityAndConcurrency>
+  <1CTypeMapping>
+    <Rule>UUID из контракта хранить в метаданных как String(36), не как ссылку на объект 1С и не как двоичное значение.</Rule>
+    <Rule>Целые версии и счётчики хранить как Number с FractionDigits=0 и AllowedSign=Nonnegative.</Rule>
+    <Rule>Хеш SHA-256 хранить как String(64), lowercase hexadecimal.</Rule>
+    <Rule>JSON и диагностические тексты хранить как String(0), AllowedLength=Variable; перед сериализацией обеспечить корректную обработку Unicode.</Rule>
+    <Rule>Необязательные UUID CorrelationId/CausationId хранить пустой строкой при отсутствии; при сериализации пустое значение не включать в JSON.</Rule>
+    <Rule>Строковые длины 128/256 — проектные ограничения данного адаптера, подлежащие сверке с фактическими идентификаторами и лимитами платформы до создания metadata XML.</Rule>
+  </1CTypeMapping>
+  <AcceptanceGates>
+    <Gate id="G1">На целевой платформе 8.3.12 конфигуратор принимает тестовый информационный регистр с указанными типами и квалификаторами.</Gate>
+    <Gate id="G2">Подтверждена общая транзакция записи объекта и Outbox при штатном сценарии и при исключении/откате.</Gate>
+    <Gate id="G3">Два параллельных диспетчера не захватывают одну запись одновременно; просроченная аренда восстанавливается.</Gate>
+    <Gate id="G4">Транспорт обеспечивает Publisher Confirms и обработку mandatory return; без этого G4 не пройден и промышленная публикация не включается.</Gate>
+    <Gate id="G5">Нагрузочный тест подтверждает приемлемую выборку очереди по DeliveryState/NextAttemptAtUtc либо утверждён дополнительный индексный механизм.</Gate>
+  </AcceptanceGates>
+  <NotInScope>Этот документ не создаёт реальные метаданные конфигуратора, BSL-модули, регламентные задания и не меняет рабочие системы.</NotInScope>
+</StorageModel>
