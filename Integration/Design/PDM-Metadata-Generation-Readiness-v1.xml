@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MetadataGenerationReadiness system="PDM" version="1" status="static-analysis-complete-configurator-validation-pending">
+  <Repository branch="main" name="konturweld-sys/1C_PDM_Enhanced"/>
+  <Platform targetVersion="8.3.12.1529" compatibilityMode="Version8_3_12" metadataDumpVersion="2.6" actualInstalledVersionVerified="false"/>
+  <SourceEvidence>
+    <File path="Configuration.xml" observed="version=2.6; CompatibilityMode=Version8_3_12; ConfigurationExtensionCompatibilityMode=Version8_3_12"/>
+    <File path="ConfigDumpInfo.xml" observed="format=Hierarchical; version=2.6"/>
+    <File path="InformationRegisters/ПДМ_СтатусыСинхронизацииСERP.xml" observed="InformationRegister metadata object; generated type declarations; string and date qualifier serialization"/>
+  </SourceEvidence>
+  <StaticTypeCompatibility>
+    <Type name="String" qualification="Length + AllowedLength" sourceEvidence="Existing PDM register uses xs:string; StringQualifiers; Length=30 and Length=0; AllowedLength=Variable"/>
+    <Type name="DateTime" qualification="DateFractions=DateTime" sourceEvidence="Existing PDM register uses xs:dateTime and DateQualifiers"/>
+    <Type name="Number" qualification="Digits + FractionDigits + AllowedSign" status="Not yet demonstrated by the inspected PDM register sample; verify in configurator before final metadata"/>
+    <Register name="ПДМ_OutboxИнтеграции" dimensions="1" resources="19" status="design-mapped-not-generated"/>
+  </StaticTypeCompatibility>
+  <GenerationRules>
+    <Rule>Use this repository's own metadata object XML version 2.6 and namespace declarations; do not copy ERP 2.20 serialization.</Rule>
+    <Rule>Generate new metadata UUIDs and all generated TypeId/ValueId through the target 1C Configurator or supported platform dump process.</Rule>
+    <Rule>Do not copy generated identifiers from existing registers or infer ConfigDumpInfo configVersion hashes.</Rule>
+    <Rule>Configurator must update Configuration.xml ChildObjects and ConfigDumpInfo.xml consistently.</Rule>
+    <Rule>Do not hand-author a production-loadable claim until the object is imported, saved, and exported by Configurator 8.3.12.</Rule>
+  </GenerationRules>
+  <TransactionRisks>
+    <Item>Outbox capture must share the source object's transaction. Extension event handler transaction semantics remain unverified.</Item>
+    <Item>Managed locking and concurrent claim/reclaim behavior require runtime tests on the target platform and database.</Item>
+    <Item>DeliveryState and NextAttemptAtUtc are resources, not key dimensions; dispatcher query performance is unverified.</Item>
+    <Item>Current PinkRabbitMQ cannot provide Publisher Confirms plus mandatory routing verification; do not activate Published transitions.</Item>
+  </TransactionRisks>
+  <IncrementalReleasePlan>
+    <Release id="PDM-01" scope="Add the empty Outbox information register metadata only" runtimeBehavior="none" gate="Configurator import/save/export succeeds; extension update completes on a test copy; no scheduled job or publisher enabled"/>
+    <Release id="PDM-02" scope="Add read/write repository module without event subscriptions or scheduling" runtimeBehavior="inactive" gate="Static and syntax checks; explicit disabled-by-default configuration"/>
+    <Release id="PDM-03" scope="Add one narrowly scoped event capture path" runtimeBehavior="shadow-only" gate="Prove source-object and Outbox atomicity; rollback test; no RabbitMQ publication"/>
+    <Release id="PDM-04" scope="Add dispatcher and transport only after confirms/mandatory-capable transport exists" runtimeBehavior="disabled-until-approved" gate="Confirm, routing, retry, lease, load and duplicate-delivery tests"/>
+  </IncrementalReleasePlan>
+  <CurrentGate>BLOCKED: no target 1C Configurator 8.3.12 session or isolated test infobase is accessible from this work session. Static XML evidence is available from GitHub only.</CurrentGate>
+  <NextRequiredEvidence>Configurator-generated sample of a new InformationRegister on the exact PDM platform build, plus isolated test extension/configuration export.</NextRequiredEvidence>
+  <ProductionSafety>No production metadata, infobases, RabbitMQ queues, services, or active exchange have been changed.</ProductionSafety>
+</MetadataGenerationReadiness>
