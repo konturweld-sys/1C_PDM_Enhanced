@@ -11,7 +11,7 @@
     <Field name="EntityId" type="uuid" required="true"/>
     <Field name="SourceObjectId" type="string" required="true" maxLength="150"/>
     <Field name="EntityType" type="string" required="true" maxLength="50"/>
-    <Field name="EventType" type="string" required="true"/>
+    <Field name="EventType" type="string" required="true" maxLength="128"/>
     <Field name="EntityVersion" type="integer" required="true" minimum="1"/>
     <Field name="Timestamp" type="datetime-utc" required="true"/>
     <Field name="SchemaVersion" type="integer" required="true" minimum="1"/>
