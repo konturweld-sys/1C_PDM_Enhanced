@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ConfiguratorValidationRunbook version="1.0" system="PDM" targetPlatform="8.3.12.1529">
-  <Purpose>Validate metadata in the штатный 1C Configurator on an isolated test infobase. This runbook is not authorization to modify production.</Purpose>
+<ConfiguratorValidationRunbook version="1.1" system="PDM" targetPlatform="8.3.12.1529">
+  <Purpose>Validate the committed Outbox metadata in the штатный 1C Configurator on an isolated test infobase. This runbook is not authorization to modify production.</Purpose>
+  <Candidate>
+    <Repository>konturweld-sys/1C_PDM_Enhanced</Repository>
+    <Branch>main</Branch>
+    <Commit>ce0b9ae00889cc8ef284d02afb8006c8217ea250</Commit>
+    <MetadataFile>InformationRegisters/ПДМ_OutboxИнтеграции.xml</MetadataFile>
+    <ExpectedShape dimensions="1" resources="21" generatedTypes="7" configDumpEntries="23"/>
+  </Candidate>
   <Prerequisites>
-    <Item>The runbook is executable only after the corresponding metadata candidate has been staged in the repository export root. Candidate metadata has not yet been committed; do not run this command against production or assume it validates the new register before that step.</Item>
+    <Item>The candidate metadata is committed and registered in Configuration.xml ChildObjects; ConfigDumpInfo.xml contains the register, its dimension and all 21 resources. This repository check does not replace Configurator validation.</Item>
     <Item>Use a disposable restored copy of the corresponding production infobase or a dedicated test infobase with the same base configuration and the existing extension named Интеграция.</Item>
     <Item>Use the exact target platform build 8.3.12.1529; record the executable file version and platform build in the test report.</Item>
     <Item>Keep the Git working copy clean before loading and use a separate export directory for the round-trip dump.</Item>
@@ -19,6 +26,7 @@
     <Check>Round-trip export contains the new register with generated type identifiers and the expected qualifiers.</Check>
     <Check>Compare round-trip XML with the committed candidate. Record all Configurator-normalized differences; do not hand-edit generated ConfigDumpInfo values.</Check>
     <Check>Reopen the test infobase and verify that the extension remains valid and the new register is visible in Configurator.</Check>
+    <Check>Verify that the register has one dimension MessageId and exactly 21 resources; verify the three numeric fields use AllowedSign Nonnegative.</Check>
   </Verification>
   <EvidenceToReturn>
     <Item>Platform executable version and target infobase type (file/server), without passwords or secrets.</Item>
