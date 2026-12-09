@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConfiguratorValidationRunbook version="1.0" system="PDM" targetPlatform="8.3.12.1529">
+  <Purpose>Validate metadata in the штатный 1C Configurator on an isolated test infobase. This runbook is not authorization to modify production.</Purpose>
+  <Prerequisites>
+    <Item>Use a disposable restored copy of the corresponding production infobase or a dedicated test infobase with the same base configuration and the existing extension named Интеграция.</Item>
+    <Item>Use the exact target platform build 8.3.12.1529; record the executable file version and platform build in the test report.</Item>
+    <Item>Keep the Git working copy clean before loading and use a separate export directory for the round-trip dump.</Item>
+    <Item>Do not use the production infobase, do not terminate production sessions, and do not run UpdateDBCfg against production.</Item>
+  </Prerequisites>
+  <Commands>
+    <LoadExtension><![CDATA["C:\Program Files\1cv8\8.3.12.1529\bin\1cv8.exe" DESIGNER /F "<TEST_INFOBASE_PATH>" /DisableStartupMessages /LoadConfigFromFiles "<REPOSITORY_ROOT>" -Extension "Интеграция" -Format Hierarchical /Out "<LOG_DIRECTORY>\PDM-load.log"]]></LoadExtension>
+    <ApplyToTestDatabase><![CDATA["C:\Program Files\1cv8\8.3.12.1529\bin\1cv8.exe" DESIGNER /F "<TEST_INFOBASE_PATH>" /DisableStartupMessages /UpdateDBCfg /Out "<LOG_DIRECTORY>\PDM-updatedbcfg.log"]]></ApplyToTestDatabase>
+    <ExportRoundTrip><![CDATA["C:\Program Files\1cv8\8.3.12.1529\bin\1cv8.exe" DESIGNER /F "<TEST_INFOBASE_PATH>" /DisableStartupMessages /DumpConfigToFiles "<ROUNDTRIP_EXPORT_DIRECTORY>" -Extension "Интеграция" -Format Hierarchical /Out "<LOG_DIRECTORY>\PDM-roundtrip-dump.log"]]></ExportRoundTrip>
+  </Commands>
+  <Verification>
+    <Check>Load command exits successfully and the log contains no metadata import errors.</Check>
+    <Check>UpdateDBCfg completes in the isolated test infobase and creates the new information register structure.</Check>
+    <Check>Round-trip export contains the new register with generated type identifiers and the expected qualifiers.</Check>
+    <Check>Compare round-trip XML with the committed candidate. Record all Configurator-normalized differences; do not hand-edit generated ConfigDumpInfo values.</Check>
+    <Check>Reopen the test infobase and verify that the extension remains valid and the new register is visible in Configurator.</Check>
+  </Verification>
+  <EvidenceToReturn>
+    <Item>Platform executable version and target infobase type (file/server), without passwords or secrets.</Item>
+    <Item>Load, UpdateDBCfg and round-trip dump logs.</Item>
+    <Item>Round-trip XML for the new register and relevant ConfigDumpInfo entries.</Item>
+  </EvidenceToReturn>
+  <Status>PREPARED_NOT_EXECUTED</Status>
+</ConfiguratorValidationRunbook>
