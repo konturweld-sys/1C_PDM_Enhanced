@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SystemIntegrationDesign system="PDM" version="1" status="design">
+  <Scope>Событийная публикация PDM → RabbitMQ через transactional Outbox.</Scope>
+  <CurrentState>
+    <Finding>Текущий регламентный маршрут обходит справочник видов номенклатуры и повторно публикует объекты.</Finding>
+    <Finding>Текущий регистр статусов синхронизации не является журналом отдельных событий Outbox.</Finding>
+    <Finding>Публикация PinkRabbitMQ не предоставляет подтверждения Publisher Confirms и mandatory routing.</Finding>
+  </CurrentState>
+  <Target>
+    <Outbox name="ПДМ_OutboxИнтеграции">
+      <Key>MessageId</Key>
+      <Fields>
+        <Field name="MessageId" type="UUID" required="true"/>
+        <Field name="CreatedAt" type="DateTime" required="true"/>
+        <Field name="SourceSystemInstance" type="String" required="true"/>
+        <Field name="EntityId" type="UUID" required="true"/>
+        <Field name="SourceObjectId" type="String" required="true"/>
+        <Field name="EntityType" type="String" required="true"/>
+        <Field name="EventType" type="String" required="true"/>
+        <Field name="EntityVersion" type="Number" required="true"/>
+        <Field name="SchemaVersion" type="Number" required="true"/>
+        <Field name="CorrelationId" type="UUID" required="false"/>
+        <Field name="CausationId" type="UUID" required="false"/>
+        <Field name="Payload" type="String" required="true" format="JSON"/>
+        <Field name="DeliveryState" type="Enum" required="true"/>
+        <Field name="AttemptCount" type="Number" required="true"/>
+        <Field name="NextAttemptAt" type="DateTime" required="false"/>
+        <Field name="LastAttemptAt" type="DateTime" required="false"/>
+        <Field name="LastError" type="String" required="false"/>
+        <Field name="PublishedAt" type="DateTime" required="false"/>
+      </Fields>
+      <States>
+        <State name="Pending"/>
+        <State name="InFlight"/>
+        <State name="Published"/>
+        <State name="RetryWait"/>
+        <State name="DeadLetter"/>
+      </States>
+    </Outbox>
+    <Atomicity>Запись события Outbox выполняется в транзакции записи исходного объекта; невозможность атомарной фиксации блокирует включение публикации.</Atomicity>
+    <Capture>
+      <Rule>Создание номенклатуры формирует событие nomenclature.created.</Rule>
+      <Rule>Реальное изменение вида номенклатуры формирует nomenclature-kind.changed; создание — nomenclature-kind.created.</Rule>
+      <Rule>Неизменённые виды и владельцы повторно не публикуются.</Rule>
+      <Rule>Системная загрузка и входящие интеграционные изменения не порождают обратную публикацию без отдельного бизнес-правила.</Rule>
+      <Rule>Изменения жизненного цикла и физическое удаление фиксируются отдельными событиями.</Rule>
+    </Capture>
+    <Dispatcher>
+      <Rule>Регламентное задание выбирает только незавершённые записи Outbox, не обходит справочники номенклатуры и видов.</Rule>
+      <Rule>MessageId и сериализованный Payload не меняются между попытками доставки.</Rule>
+      <Rule>Состояние Published фиксируется только после достоверного подтверждения брокера и маршрутизации.</Rule>
+      <Rule>До появления транспорта с Publisher Confirms и mandatory нельзя считать публикацию надёжно подтверждённой.</Rule>
+    </Dispatcher>
+  </Target>
+  <Migration>
+    <Rule>Старый и новый publisher не работают одновременно на одной рабочей очереди без отдельной схемы дедупликации/разделения.</Rule>
+    <Rule>Переход выполняется после проверки совместимости ERP consumer и согласования окна переключения.</Rule>
+  </Migration>
+  <ValidationRequired>
+    <Item>Подтвердить транзакционную семантику обработчиков записи расширения на используемой версии платформы.</Item>
+    <Item>Определить безопасную блокировку/захват Outbox-записей несколькими сеансами.</Item>
+    <Item>Определить источник EntityVersion и устойчивого SourceSystemInstance.</Item>
+    <Item>Согласовать типы, длины и индексы метаданных регистра на XML-выгрузке.</Item>
+  </ValidationRequired>
+</SystemIntegrationDesign>
