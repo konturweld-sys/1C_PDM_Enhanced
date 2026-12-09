@@ -5,29 +5,35 @@
     <Finding>Текущий регламентный маршрут обходит справочник видов номенклатуры и повторно публикует объекты.</Finding>
     <Finding>Текущий регистр статусов синхронизации не является журналом отдельных событий Outbox.</Finding>
     <Finding>Публикация PinkRabbitMQ не предоставляет подтверждения Publisher Confirms и mandatory routing.</Finding>
+    <Finding>Метаданные ПДМ_OutboxИнтеграции созданы штатным Конфигуратором и закоммичены; импорт/обновление/round-trip проверка в изолированной базе ещё ожидаются.</Finding>
   </CurrentState>
   <Target>
-    <Outbox name="ПДМ_OutboxИнтеграции">
-      <Key>MessageId</Key>
+    <Outbox name="ПДМ_OutboxИнтеграции" periodicity="Nonperiodical" writeMode="Independent" dataLockControlMode="Managed" dataHistory="DontUse">
+      <Key>
+        <Field name="MessageId" type="String" length="36" allowedLength="Variable" required="true" format="canonical-lowercase-UUID"/>
+      </Key>
       <Fields>
-        <Field name="MessageId" type="UUID" required="true"/>
-        <Field name="CreatedAt" type="DateTime" required="true"/>
-        <Field name="SourceSystemInstance" type="String" required="true"/>
-        <Field name="EntityId" type="UUID" required="true"/>
-        <Field name="SourceObjectId" type="String" required="true"/>
-        <Field name="EntityType" type="String" required="true"/>
-        <Field name="EventType" type="String" required="true"/>
-        <Field name="EntityVersion" type="Number" required="true"/>
-        <Field name="SchemaVersion" type="Number" required="true"/>
-        <Field name="CorrelationId" type="UUID" required="false"/>
-        <Field name="CausationId" type="UUID" required="false"/>
-        <Field name="Payload" type="String" required="true" format="JSON"/>
-        <Field name="DeliveryState" type="Enum" required="true"/>
-        <Field name="AttemptCount" type="Number" required="true"/>
-        <Field name="NextAttemptAt" type="DateTime" required="false"/>
-        <Field name="LastAttemptAt" type="DateTime" required="false"/>
-        <Field name="LastError" type="String" required="false"/>
-        <Field name="PublishedAt" type="DateTime" required="false"/>
+        <Field name="CreatedAtUtc" type="DateTime" required="true"/>
+        <Field name="SourceSystemInstance" type="String" length="50" allowedLength="Variable" required="true"/>
+        <Field name="EntityId" type="String" length="36" allowedLength="Variable" required="true" format="UUID"/>
+        <Field name="SourceObjectId" type="String" length="150" allowedLength="Variable" required="true"/>
+        <Field name="EntityType" type="String" length="50" allowedLength="Variable" required="true"/>
+        <Field name="EventType" type="String" length="128" allowedLength="Variable" required="true"/>
+        <Field name="EntityVersion" type="Number" digits="15" fractionDigits="0" allowedSign="Nonnegative" required="true"/>
+        <Field name="SchemaVersion" type="Number" digits="5" fractionDigits="0" allowedSign="Nonnegative" required="true"/>
+        <Field name="EventTimestampUtc" type="DateTime" required="true"/>
+        <Field name="CorrelationId" type="String" length="36" allowedLength="Variable" required="false" format="UUID"/>
+        <Field name="CausationId" type="String" length="36" allowedLength="Variable" required="false" format="UUID"/>
+        <Field name="EnvelopeJson" type="String" length="0" allowedLength="Variable" required="true" format="JSON"/>
+        <Field name="EnvelopeHash" type="String" length="64" allowedLength="Variable" required="true" format="SHA-256"/>
+        <Field name="DeliveryState" type="String" length="16" allowedLength="Variable" required="true"/>
+        <Field name="AttemptCount" type="Number" digits="10" fractionDigits="0" allowedSign="Nonnegative" required="true"/>
+        <Field name="NextAttemptAtUtc" type="DateTime" required="false"/>
+        <Field name="LastAttemptAtUtc" type="DateTime" required="false"/>
+        <Field name="LeaseOwner" type="String" length="128" allowedLength="Variable" required="false"/>
+        <Field name="LeaseUntilUtc" type="DateTime" required="false"/>
+        <Field name="LastError" type="String" length="0" allowedLength="Variable" required="false"/>
+        <Field name="PublishedAtUtc" type="DateTime" required="false"/>
       </Fields>
       <States>
         <State name="Pending"/>
@@ -47,7 +53,7 @@
     </Capture>
     <Dispatcher>
       <Rule>Регламентное задание выбирает только незавершённые записи Outbox, не обходит справочники номенклатуры и видов.</Rule>
-      <Rule>MessageId и сериализованный Payload не меняются между попытками доставки.</Rule>
+      <Rule>MessageId, EnvelopeJson и EnvelopeHash неизменны между попытками доставки.</Rule>
       <Rule>Состояние Published фиксируется только после достоверного подтверждения брокера и маршрутизации.</Rule>
       <Rule>До появления транспорта с Publisher Confirms и mandatory нельзя считать публикацию надёжно подтверждённой.</Rule>
     </Dispatcher>
@@ -57,9 +63,10 @@
     <Rule>Переход выполняется после проверки совместимости ERP consumer и согласования окна переключения.</Rule>
   </Migration>
   <ValidationRequired>
+    <Item>Проверить импорт/сохранение/обновление и повторную выгрузку регистра в изолированной базе PDM на платформе 8.3.12.1529.</Item>
     <Item>Подтвердить транзакционную семантику обработчиков записи расширения на используемой версии платформы.</Item>
     <Item>Определить безопасную блокировку/захват Outbox-записей несколькими сеансами.</Item>
     <Item>Определить источник EntityVersion и устойчивого SourceSystemInstance.</Item>
-    <Item>Согласовать типы, длины и индексы метаданных регистра на XML-выгрузке.</Item>
+    <Item>Проверить индексы и производительность выборки по DeliveryState/NextAttemptAtUtc на целевом объёме.</Item>
   </ValidationRequired>
 </SystemIntegrationDesign>
