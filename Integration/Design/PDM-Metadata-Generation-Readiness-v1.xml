@@ -1,24 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <MetadataGenerationReadiness system="PDM" version="1" status="static-analysis-complete-configurator-validation-pending">
-  <Repository branch="main" name="konturweld-sys/1C_PDM_Enhanced"/>
+  <Repository branch="main" name="konturweld-sys/1C_PDM_Enhanced" candidateCommit="ce0b9ae00889cc8ef284d02afb8006c8217ea250"/>
   <Platform targetVersion="8.3.12.1529" compatibilityMode="Version8_3_12" metadataDumpVersion="2.6" actualInstalledVersionVerified="false"/>
   <SourceEvidence>
-    <File path="Configuration.xml" observed="version=2.6; CompatibilityMode=Version8_3_12; ConfigurationExtensionCompatibilityMode=Version8_3_12"/>
-    <File path="ConfigDumpInfo.xml" observed="format=Hierarchical; version=2.6"/>
-    <File path="InformationRegisters/ПДМ_СтатусыСинхронизацииСERP.xml" observed="InformationRegister metadata object; generated type declarations; string and date qualifier serialization"/>
+    <File path="Configuration.xml" observed="ПДМ_OutboxИнтеграции is registered in extension ChildObjects"/>
+    <File path="ConfigDumpInfo.xml" observed="23 metadata entries for the register: register, 1 dimension, 21 resources; all IDs match the object XML"/>
+    <File path="InformationRegisters/ПДМ_OutboxИнтеграции.xml" observed="Configurator-exported candidate committed; 1 dimension, 21 resources; 7 GeneratedType declarations"/>
   </SourceEvidence>
   <StaticTypeCompatibility>
-    <Type name="String" qualification="Length + AllowedLength" sourceEvidence="Existing PDM register uses xs:string; StringQualifiers; Length=30 and Length=0; AllowedLength=Variable"/>
-    <Type name="DateTime" qualification="DateFractions=DateTime" sourceEvidence="Existing PDM register uses xs:dateTime and DateQualifiers"/>
-    <Type name="Number" qualification="Digits + FractionDigits + AllowedSign" status="Not yet demonstrated by the inspected PDM register sample; verify in configurator before final metadata"/>
-    <Register name="ПДМ_OutboxИнтеграции" dimensions="1" resources="19" status="design-mapped-not-generated"/>
+    <Type name="String" qualification="Length + AllowedLength" sourceEvidence="Existing PDM metadata serialization; candidate uses fixed maximum lengths and Variable for all strings"/>
+    <Type name="DateTime" qualification="DateFractions=DateTime" sourceEvidence="Candidate uses xs:dateTime with DateFractions=DateTime"/>
+    <Type name="Number" qualification="Digits + FractionDigits + AllowedSign" sourceEvidence="Candidate uses nonnegative integer qualifiers for EntityVersion, SchemaVersion and AttemptCount"/>
+    <Register name="ПДМ_OutboxИнтеграции" dimensions="1" resources="21" status="configurator-exported-candidate-committed"/>
   </StaticTypeCompatibility>
+  <RegisterDefinition>
+    <Dimension name="MessageId" type="String" length="36" allowedLength="Variable"/>
+    <Resource name="CreatedAtUtc" type="DateTime"/>
+    <Resource name="SourceSystemInstance" type="String" length="50" allowedLength="Variable"/>
+    <Resource name="EntityId" type="String" length="36" allowedLength="Variable"/>
+    <Resource name="SourceObjectId" type="String" length="150" allowedLength="Variable"/>
+    <Resource name="EntityType" type="String" length="50" allowedLength="Variable"/>
+    <Resource name="EventType" type="String" length="128" allowedLength="Variable"/>
+    <Resource name="EntityVersion" type="Number" digits="15" fractionDigits="0" allowedSign="Nonnegative"/>
+    <Resource name="SchemaVersion" type="Number" digits="5" fractionDigits="0" allowedSign="Nonnegative"/>
+    <Resource name="EventTimestampUtc" type="DateTime"/>
+    <Resource name="CorrelationId" type="String" length="36" allowedLength="Variable"/>
+    <Resource name="CausationId" type="String" length="36" allowedLength="Variable"/>
+    <Resource name="EnvelopeJson" type="String" length="0" allowedLength="Variable"/>
+    <Resource name="EnvelopeHash" type="String" length="64" allowedLength="Variable"/>
+    <Resource name="DeliveryState" type="String" length="16" allowedLength="Variable"/>
+    <Resource name="AttemptCount" type="Number" digits="10" fractionDigits="0" allowedSign="Nonnegative"/>
+    <Resource name="NextAttemptAtUtc" type="DateTime"/>
+    <Resource name="LastAttemptAtUtc" type="DateTime"/>
+    <Resource name="LeaseOwner" type="String" length="128" allowedLength="Variable"/>
+    <Resource name="LeaseUntilUtc" type="DateTime"/>
+    <Resource name="LastError" type="String" length="0" allowedLength="Variable"/>
+    <Resource name="PublishedAtUtc" type="DateTime"/>
+  </RegisterDefinition>
+  <RegisterSettings periodicity="Nonperiodical" writeMode="Independent" dataLockControlMode="Managed" dataHistory="DontUse"/>
   <GenerationRules>
-    <Rule>Use this repository's own metadata object XML version 2.6 and namespace declarations; do not copy ERP 2.20 serialization.</Rule>
-    <Rule>Generate new metadata UUIDs and all generated TypeId/ValueId through the target 1C Configurator or supported platform dump process.</Rule>
-    <Rule>Do not copy generated identifiers from existing registers or infer ConfigDumpInfo configVersion hashes.</Rule>
-    <Rule>Configurator must update Configuration.xml ChildObjects and ConfigDumpInfo.xml consistently.</Rule>
-    <Rule>Do not hand-author a production-loadable claim until the object is imported, saved, and exported by Configurator 8.3.12.</Rule>
+    <Rule>Keep the committed Configurator-generated register XML unchanged unless a concrete validation defect is found.</Rule>
+    <Rule>Do not hand-edit generated UUIDs, GeneratedType identifiers or ConfigDumpInfo configVersion values.</Rule>
+    <Rule>Do not claim runtime acceptance until the candidate is loaded, saved, updated and round-trip exported by Configurator 8.3.12.1529 against an isolated test infobase.</Rule>
   </GenerationRules>
   <TransactionRisks>
     <Item>Outbox capture must share the source object's transaction. Extension event handler transaction semantics remain unverified.</Item>
@@ -32,7 +55,7 @@
     <Release id="PDM-03" scope="Add one narrowly scoped event capture path" runtimeBehavior="shadow-only" gate="Prove source-object and Outbox atomicity; rollback test; no RabbitMQ publication"/>
     <Release id="PDM-04" scope="Add dispatcher and transport only after confirms/mandatory-capable transport exists" runtimeBehavior="disabled-until-approved" gate="Confirm, routing, retry, lease, load and duplicate-delivery tests"/>
   </IncrementalReleasePlan>
-  <CurrentGate>BLOCKED: no target 1C Configurator 8.3.12 session or isolated test infobase is accessible from this work session. Static XML evidence is available from GitHub only.</CurrentGate>
-  <NextRequiredEvidence>Configurator-generated sample of a new InformationRegister on the exact PDM platform build, plus isolated test extension/configuration export.</NextRequiredEvidence>
+  <CurrentGate>BLOCKED: repository static analysis is complete, but the candidate has not yet been validated by loading, saving, updating and round-trip exporting it in an isolated PDM test infobase on 8.3.12.1529.</CurrentGate>
+  <NextRequiredEvidence>Test report with exact platform executable version, successful LoadConfigFromFiles and UpdateDBCfg logs, round-trip register XML and corresponding ConfigDumpInfo entries.</NextRequiredEvidence>
   <ProductionSafety>No production metadata, infobases, RabbitMQ queues, services, or active exchange have been changed.</ProductionSafety>
 </MetadataGenerationReadiness>
