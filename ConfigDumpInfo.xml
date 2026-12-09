@@ -3,20 +3,20 @@
 	<ConfigVersions>
 		<Metadata name="Catalog.aps_ЭлементыСправочников" id="1f501737-e644-4acd-b003-a264b0c3ef3c" configVersion="bdc720d9ed934d271350f308b750bd841ceba874"/>
 		<Metadata name="Catalog.Номенклатура" id="ef9526f2-eaa0-40aa-b068-be3f01cfe384" configVersion="0f44b40a95a43259ca345aa99f34f1e954f54d5b"/>
-		<Metadata name="Catalog.Номенклатура.ObjectModule" id="ef9526f2-eaa0-40aa-b068-be3f01cfe384.0" configVersion="b8339a42193cc16df2b29dbf1c8086009c1f5fca"/>
-		<Metadata name="CommonModule._кадИнтеграцияВызов" id="872b5aaa-30e2-4b98-aa00-ea3624010460" configVersion="1e87521653f11d09bbf26e5ea5589ab6956e9180"/>
-		<Metadata name="CommonModule._кадИнтеграцияВызов.Module" id="872b5aaa-30e2-4b98-aa00-ea3624010460.0" configVersion="b233404c45f10a683814025f9311647f05427da3"/>
+		<Metadata name="Catalog.Номенклатура.ObjectModule" id="ef9526f2-eaa0-40aa-b068-be3f01cfe384.0" configVersion="3f8de21e25afd62326f1ef336265e25945a066e5"/>
 		<Metadata name="CommonModule.ПДМ_ЖурналИнтеграции" id="7f47e2b6-c371-46f9-82d5-78da07b89e90" configVersion="00fad848b84af4c5058bf19789a887c150242245"/>
-		<Metadata name="CommonModule.ПДМ_ЖурналИнтеграции.Module" id="7f47e2b6-c371-46f9-82d5-78da07b89e90.0" configVersion="596041ceafe3f1248665665389595a52168156d9"/>
+		<Metadata name="CommonModule.ПДМ_ЖурналИнтеграции.Module" id="7f47e2b6-c371-46f9-82d5-78da07b89e90.0" configVersion="96d47b9495a0ab39409657432ddea996e33cc6ab"/>
 		<Metadata name="CommonModule.ПДМ_ИнтеграцияRabbitMQ" id="120f0f7f-16a1-4132-b9e7-2a6d86fa9e8c" configVersion="a86222d02ddc031821c0f262a209f58123a1878c"/>
-		<Metadata name="CommonModule.ПДМ_ИнтеграцияRabbitMQ.Module" id="120f0f7f-16a1-4132-b9e7-2a6d86fa9e8c.0" configVersion="27cc17f7c0c9bf874ec4f86c8e9c6e4410448064"/>
+		<Metadata name="CommonModule.ПДМ_ИнтеграцияRabbitMQ.Module" id="120f0f7f-16a1-4132-b9e7-2a6d86fa9e8c.0" configVersion="56fdf7c4a34221149927e400d18819c097a42d90"/>
+		<Metadata name="CommonModule.ПДМ_ИнтеграцияВызов" id="872b5aaa-30e2-4b98-aa00-ea3624010460" configVersion="fe5bf88ca7fda7d92d9a7caeec5cf069aabba3f5"/>
+		<Metadata name="CommonModule.ПДМ_ИнтеграцияВызов.Module" id="872b5aaa-30e2-4b98-aa00-ea3624010460.0" configVersion="1440a58957fda3c9de057d4468cd21151c790152"/>
 		<Metadata name="CommonModule.ПДМ_РегламентныеЗаданияСервер" id="21b5b242-3820-4822-8c5d-a5d21f17fd70" configVersion="686a792efe04303f18de3cd7e7a5c920326b2a0f"/>
-		<Metadata name="CommonModule.ПДМ_РегламентныеЗаданияСервер.Module" id="21b5b242-3820-4822-8c5d-a5d21f17fd70.0" configVersion="87b1441270323ea39f72073f5b294add420e1140"/>
+		<Metadata name="CommonModule.ПДМ_РегламентныеЗаданияСервер.Module" id="21b5b242-3820-4822-8c5d-a5d21f17fd70.0" configVersion="857f502df72b6f2ce391d1bc1cbd3178efacdec4"/>
 		<Metadata name="CommonModule.ПДМ_ЧтениеСтатусовИзERP" id="5a5247b9-405b-49ed-bcac-72a60f1ab3ce" configVersion="e150424878d940aa91ebf70a5a3b008f0e17f310"/>
-		<Metadata name="CommonModule.ПДМ_ЧтениеСтатусовИзERP.Module" id="5a5247b9-405b-49ed-bcac-72a60f1ab3ce.0" configVersion="07b6900cdd3c2220a93c88e73d5a030ec1c0da4c"/>
+		<Metadata name="CommonModule.ПДМ_ЧтениеСтатусовИзERP.Module" id="5a5247b9-405b-49ed-bcac-72a60f1ab3ce.0" configVersion="beb30c0bfd86f45bfeb7f21dfceae2466c1b21f5"/>
 		<Metadata name="CommonTemplate.PinkRabbitMQ" id="5632a8cd-82cb-4a65-a6be-5e740a8cd0eb" configVersion="4d064c87d907926c42f6b90e5ccd796d2b7c137e"/>
 		<Metadata name="CommonTemplate.PinkRabbitMQ.Template" id="5632a8cd-82cb-4a65-a6be-5e740a8cd0eb.0" configVersion="8d853025b907248c6bbb3ed80705f326cfe26eb5"/>
-		<Metadata name="Configuration.кадИнтеграция" id="a73c6d77-9e85-429f-b35e-11869be3eef9" configVersion="4ab0408ee703e7d07bfcf708700a77df1a56d51b"/>
+		<Metadata name="Configuration.Интеграция" id="a73c6d77-9e85-429f-b35e-11869be3eef9" configVersion="1873940bcbe559c766472bfb0bd5374902c5e90d"/>
 		<Metadata name="DataProcessor.ПДМ_НастройкаИнтеграцииRabbitMQ" id="99ca044b-8d40-447d-83d2-ab9589b730dd" configVersion="97701912adca3736565df94417ad784c024522b2">
 			<Metadata name="DataProcessor.ПДМ_НастройкаИнтеграцииRabbitMQ.Attribute.Пользователь" id="0e1a99c4-b818-4350-ba18-6834586ab046"/>
 			<Metadata name="DataProcessor.ПДМ_НастройкаИнтеграцииRabbitMQ.Attribute.ВиртуальныйХост" id="4d928c4f-eb40-486f-a570-079831b8504a"/>
