@@ -20,6 +20,11 @@
       <Type name="DateTime" proposedUsage="UTC semantics">XML DateTime type is present; UTC normalization is an application-level rule and is not established by the metadata qualifier.</Type>
     </NotConfirmedOnPDMPlatform>
   </QualifierAssessment>
+  <PlatformTransactionEvidence>
+    <Source url="https://1c-dn.com/library/tutorials/practical_developer_guide_transactional_cache/">1C Developer Guide states that database modifications are executed within transactions and rollback restores the previous database state.</Source>
+    <Source url="https://1c-dn.com/blog/customizing-1c-enterprise-applications/">1C Developer Team documents extension hooks on object write events, including the &amp;After hook pattern.</Source>
+    <Assessment>Platform documentation supports the expectation that a synchronous extension write hook participates in the operation context. It does not by itself prove that the proposed Outbox manager write on PDM 8.3.12.1529 is committed or rolled back together with this specific catalog object write. The failure-injection test remains mandatory.</Assessment>
+  </PlatformTransactionEvidence>
   <Atomicity>
     <Status>NOT_VERIFIED</Status>
     <Finding>The current PDM handler performs network publication directly from the catalog ПриЗаписи extension handler. There is no Outbox write to inspect or prove atomic with the source object.</Finding>
