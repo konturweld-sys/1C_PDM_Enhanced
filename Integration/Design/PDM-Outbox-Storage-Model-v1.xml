@@ -18,7 +18,7 @@
     <Fields>
       <Field name="CreatedAtUtc" kind="Resource" type="DateTime" dateFractions="DateTime" required="true" meaning="Момент создания события источником; UTC."/>
       <Field name="SourceSystemInstance" kind="Resource" type="String" length="50" allowedLength="Variable" required="true" meaning="Стабильный идентификатор экземпляра системы; окончательное значение назначается по реестру EOR."/>
-      <Field name="EntityId" kind="Resource" type="String" length="36" allowedLength="Variable" required="true" meaning="Корпоративный UUID сущности; не UUID ссылки 1С."/>
+      <Field name="EntityId" kind="Resource" type="String" length="36" allowedLength="Variable" required="false" meaning="Корпоративный UUID сущности; не UUID ссылки 1С. Для RegisterEntityRequested пуст до ответа EOR; заполняется только после EntityRegistrationConfirmed."/>
       <Field name="SourceObjectId" kind="Resource" type="String" length="150" allowedLength="Variable" required="true" meaning="Стабильный локальный идентификатор исходного объекта в строковом виде."/>
       <Field name="EntityType" kind="Resource" type="String" length="50" allowedLength="Variable" required="true"/>
       <Field name="EventType" kind="Resource" type="String" length="128" allowedLength="Variable" required="true"/>
@@ -28,7 +28,7 @@
       <Field name="CorrelationId" kind="Resource" type="String" length="36" allowedLength="Variable" required="false" emptyMeansAbsent="true"/>
       <Field name="CausationId" kind="Resource" type="String" length="36" allowedLength="Variable" required="false" emptyMeansAbsent="true"/>
       <Field name="EnvelopeJson" kind="Resource" type="String" length="0" allowedLength="Variable" required="true" format="UTF-8 JSON text" meaning="Полный неизменяемый Envelope, включая Payload."/>
-      <Field name="EnvelopeHash" kind="Resource" type="String" length="64" allowedLength="Variable" required="true" algorithm="SHA-256" meaning="Hex lowercase от SHA-256 UTF-8 байтов канонического JSON всего Envelope."/>
+      <Field name="EnvelopeHash" kind="Resource" type="String" length="64" allowedLength="Variable" required="true" algorithm="SHA-256" meaning="Hex lowercase от SHA-256 точных UTF-8 байтов неизменяемого EnvelopeJson, сохранённого в Outbox. Повторная доставка использует те же байты и тот же хеш."/>
       <Field name="DeliveryState" kind="Resource" type="String" length="16" allowedLength="Variable" required="true" values="Pending;InFlight;Published;RetryWait;DeadLetter"/>
       <Field name="AttemptCount" kind="Resource" type="Number" digits="10" fractionDigits="0" allowedSign="Nonnegative" required="true" default="0"/>
       <Field name="NextAttemptAtUtc" kind="Resource" type="DateTime" dateFractions="DateTime" required="false"/>
