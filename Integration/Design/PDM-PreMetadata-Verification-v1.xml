@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PDMPreMetadataVerification version="1.0">
+  <Scope platform="8.3.12.1529" compatibilityMode="Version8_3_12" extension="Интеграция"/>
+  <Evidence>
+    <Item path="Configuration.xml">Extension compatibility mode Version8_3_12; dump metadata version 2.6. This is not proof of the installed configurator build.</Item>
+    <Item path="Catalogs/Номенклатура/Ext/ObjectModule.bsl">ПриЗаписи extension handler invokes ПДМ_ИнтеграцияRabbitMQ.ПДМ_ОтправитьПолнуюНоменклатуру directly after object write.</Item>
+    <Item path="CommonModules/ПДМ_ИнтеграцияRabbitMQ/Ext/Module.bsl">ПДМ_ОтправитьПолнуюНоменклатуру performs BasicPublish and on errors records a status/log; source object write is not cancelled.</Item>
+    <Item path="InformationRegisters/ПДМ_СтатусыСинхронизацииСERP.xml">Existing metadata demonstrates String(30), String(0), DateTime, nonperiodical independent register and managed locking.</Item>
+    <Item path="InformationRegisters/ПДМ_НастройкиИнтеграцииRabbitMQ.xml">Additional current PDM metadata sample; no evidence found for Number qualifiers in current PDM extension export.</Item>
+    <Item path="Integration/Design/PDM-Outbox-Storage-Model-v1.xml">Proposed Outbox key and resources; EOR identifier limits now aligned.</Item>
+  </Evidence>
+  <QualifierAssessment>
+    <ConfirmedFromPDMExport>
+      <Type name="String" qualifiers="Length=30;AllowedLength=Variable"/>
+      <Type name="String" qualifiers="Length=0;AllowedLength=Variable"/>
+      <Type name="DateTime" serialization="xs:dateTime;DateFractions=DateTime"/>
+    </ConfirmedFromPDMExport>
+    <NotConfirmedOnPDMPlatform>
+      <Type name="Number" proposed="Digits=10;FractionDigits=0;AllowedSign=Nonnegative">No matching Number qualifier sample exists in current PDM export. The standard XML shape must be imported and re-exported by 8.3.12.1529 Configurator.</Type>
+      <Type name="DateTime" proposedUsage="UTC semantics">XML DateTime type is present; UTC normalization is an application-level rule and is not established by the metadata qualifier.</Type>
+    </NotConfirmedOnPDMPlatform>
+  </QualifierAssessment>
+  <Atomicity>
+    <Status>NOT_VERIFIED</Status>
+    <Finding>The current PDM handler performs network publication directly from the catalog ПриЗаписи extension handler. There is no Outbox write to inspect or prove atomic with the source object.</Finding>
+    <RequiredTest id="PDM-TX-01">In an isolated copy on the exact target platform, write a source object and an Outbox row in the extension write handler, then deliberately raise an exception before handler completion. Verify that both the source object and Outbox row are absent after rollback.</RequiredTest>
+    <RequiredTest id="PDM-TX-02">Repeat without injected exception. Verify that both source object and Outbox row persist after commit.</RequiredTest>
+    <RequiredTest id="PDM-TX-03">Verify the test with the actual extension write path and the same database transaction; a separate background/session write is not acceptable evidence.</RequiredTest>
+    <Rule>Do not enable Outbox capture or dispatch if the two writes do not share one atomic transaction.</Rule>
+  </Atomicity>
+  <Concurrency>
+    <Status>DESIGN_DEFINED_RUNTIME_NOT_VERIFIED</Status>
+    <Algorithm>Claim one Outbox row in a short transaction; acquire exclusive managed lock by MessageId; reread the row after lock; verify Pending/RetryWait or expired InFlight lease; set InFlight, LeaseOwner and LeaseUntilUtc; commit. Perform RabbitMQ network call outside the 1C transaction. Record result in a second short transaction with the same key lock.</Algorithm>
+    <RequiredTest id="PDM-CONC-01">Run two independent 1C sessions/dispatchers against the same pending row at the same time. Exactly one may acquire the active lease.</RequiredTest>
+    <RequiredTest id="PDM-CONC-02">Verify that the losing dispatcher rereads after obtaining the lock and does not publish the row.</RequiredTest>
+    <RequiredTest id="PDM-CONC-03">Terminate the lease owner after claim. Verify that the row becomes reclaimable only after LeaseUntilUtc and is then claimed once by another dispatcher.</RequiredTest>
+    <RequiredTest id="PDM-CONC-04">Force a transient publish failure and verify RetryWait scheduling and attempt counter without holding the transaction over network I/O.</RequiredTest>
+    <Risk>Selection by DeliveryState and NextAttemptAtUtc uses resource fields, not the unique MessageId key. Measure query plan and lock contention at realistic queue volume before production dispatch; do not claim efficient indexed polling until measured.</Risk>
+  </Concurrency>
+  <PlatformGate>
+    <Status>BLOCKED_ON_CONFIGURATOR_EXECUTION</Status>
+    <Required>Open an isolated copy with Configurator 8.3.12.1529, import the metadata-only candidate, validate, save, export the extension and compare the regenerated XML. Record the Configurator build and import/export result.</Required>
+    <Restrictions>No production infobase, running RabbitMQ, or live extension changes are part of these tests.</Restrictions>
+  </PlatformGate>
+</PDMPreMetadataVerification>
