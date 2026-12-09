@@ -64,6 +64,7 @@
 			<DataProcessor>ПДМ_НастройкаИнтеграцииRabbitMQ</DataProcessor>
 			<InformationRegister>ПДМ_НастройкиИнтеграцииRabbitMQ</InformationRegister>
 			<InformationRegister>ПДМ_СтатусыСинхронизацииСERP</InformationRegister>
+					<InformationRegister>ПДМ_OutboxИнтеграции</InformationRegister>
 		</ChildObjects>
 	</Configuration>
 </MetaDataObject>
