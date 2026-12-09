@@ -2,6 +2,7 @@
 <ConfiguratorValidationRunbook version="1.0" system="PDM" targetPlatform="8.3.12.1529">
   <Purpose>Validate metadata in the штатный 1C Configurator on an isolated test infobase. This runbook is not authorization to modify production.</Purpose>
   <Prerequisites>
+    <Item>The runbook is executable only after the corresponding metadata candidate has been staged in the repository export root. Candidate metadata has not yet been committed; do not run this command against production or assume it validates the new register before that step.</Item>
     <Item>Use a disposable restored copy of the corresponding production infobase or a dedicated test infobase with the same base configuration and the existing extension named Интеграция.</Item>
     <Item>Use the exact target platform build 8.3.12.1529; record the executable file version and platform build in the test report.</Item>
     <Item>Keep the Git working copy clean before loading and use a separate export directory for the round-trip dump.</Item>
