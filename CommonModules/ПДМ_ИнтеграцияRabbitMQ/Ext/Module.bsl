@@ -142,12 +142,16 @@
 
 	Envelope = Новый Структура;
 	Envelope.Вставить("MessageId", MessageId);
+	Envelope.Вставить("CreatedAtUtc", ДатаUTCСтрока);
+	Envelope.Вставить("EventTimestampUtc", ДатаUTCСтрока);
+	Envelope.Вставить("SourceSystemInstance", SourceSystemInstance);
+	Envelope.Вставить("SourceObjectId", SourceObjectId);
+	Envelope.Вставить("EntityType", "Nomenclature");
+	Envelope.Вставить("EventType", "RegisterEntityRequested");
+	Envelope.Вставить("EntityVersion", 1);
+	Envelope.Вставить("SchemaVersion", "1.0");
 	Envelope.Вставить("CorrelationId", CorrelationId);
 	Envelope.Вставить("CausationId", CausationId);
-	Envelope.Вставить("SchemaVersion", "1.0");
-	Envelope.Вставить("MessageType", "RegisterEntityRequested");
-	Envelope.Вставить("SourceSystemInstance", SourceSystemInstance);
-	Envelope.Вставить("SentAtUtc", ДатаUTCСтрока);
 	Envelope.Вставить("Payload", Payload);
 
 	EnvelopeJson = ПДМ_ПреобразоватьПакетВJSON(Envelope);
