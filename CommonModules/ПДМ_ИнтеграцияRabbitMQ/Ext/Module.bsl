@@ -1159,3 +1159,241 @@
     КонецПопытки;
 
 КонецПроцедуры
+
+////////////////////////////////////////////////////////////////////////////////
+// EOR INBOX: ENTITY REGISTRATION CONFIRMATION
+////////////////////////////////////////////////////////////////////////////////
+
+// Вызывается RabbitMQ Consumer для eor_to_pdm_events.
+// Повторное получение одного подтверждения не создаёт второй ERP snapshot:
+// CausationId исходящего снимка равен MessageId подтверждения EOR.
+Функция ПДМ_ОбработатьПодтверждениеРегистрацииEOR(ТелоСообщенияJSON) Экспорт
+
+    Если ТипЗнч(ТелоСообщенияJSON) <> Тип("Строка")
+        Или ПустаяСтрока(ТелоСообщенияJSON) Тогда
+        ВызватьИсключение "EOR_INBOX_EMPTY_MESSAGE";
+    КонецЕсли;
+
+    Попытка
+        ЧтениеJSON = Новый ЧтениеJSON;
+        ЧтениеJSON.УстановитьСтроку(ТелоСообщенияJSON);
+        Envelope = ПрочитатьJSON(ЧтениеJSON);
+        ЧтениеJSON.Закрыть();
+    Исключение
+        ВызватьИсключение "EOR_INBOX_INVALID_JSON";
+    КонецПопытки;
+
+    Если ТипЗнч(Envelope) <> Тип("Структура") Тогда
+        ВызватьИсключение "EOR_INBOX_INVALID_ENVELOPE";
+    КонецЕсли;
+
+    EventType = "";
+    EntityId = "";
+    MessageId = "";
+    CorrelationId = "";
+    Payload = Неопределено;
+
+    Если Не Envelope.Свойство("EventType", EventType)
+        Или Не Envelope.Свойство("EntityId", EntityId)
+        Или Не Envelope.Свойство("MessageId", MessageId)
+        Или Не Envelope.Свойство("CorrelationId", CorrelationId)
+        Или Не Envelope.Свойство("Payload", Payload) Тогда
+        ВызватьИсключение "EOR_INBOX_REQUIRED_FIELD_MISSING";
+    КонецЕсли;
+
+    Если EventType <> "EntityRegistrationConfirmed"
+        Или ТипЗнч(EntityId) <> Тип("Строка")
+        Или СтрДлина(EntityId) <> 36
+        Или ТипЗнч(MessageId) <> Тип("Строка")
+        Или СтрДлина(MessageId) <> 36
+        Или ТипЗнч(CorrelationId) <> Тип("Строка")
+        Или ТипЗнч(Payload) <> Тип("Структура") Тогда
+        ВызватьИсключение "EOR_INBOX_INVALID_CONFIRMATION";
+    КонецЕсли;
+
+    Попытка
+        ИдентификаторСущности = Новый УникальныйИдентификатор(EntityId);
+    Исключение
+        ВызватьИсключение "EOR_INBOX_INVALID_ENTITY_ID";
+    КонецПопытки;
+
+    RequestMessageId = "";
+    SourceSystemInstance = "";
+    SourceObjectId = "";
+    EntityType = "";
+
+    Если Не Payload.Свойство("RequestMessageId", RequestMessageId)
+        Или Не Payload.Свойство("SourceSystemInstance", SourceSystemInstance)
+        Или Не Payload.Свойство("SourceObjectId", SourceObjectId)
+        Или Не Payload.Свойство("EntityType", EntityType)
+        Или ТипЗнч(RequestMessageId) <> Тип("Строка")
+        Или СтрДлина(RequestMessageId) <> 36
+        Или ТипЗнч(SourceSystemInstance) <> Тип("Строка")
+        Или ТипЗнч(SourceObjectId) <> Тип("Строка")
+        Или ТипЗнч(EntityType) <> Тип("Строка") Тогда
+        ВызватьИсключение "EOR_INBOX_INVALID_CONFIRMATION_PAYLOAD";
+    КонецЕсли;
+
+    НачатьТранзакцию();
+    Попытка
+
+        Блокировка = Новый БлокировкаДанных;
+        ЭлементБлокировки = Блокировка.Добавить(
+            "РегистрСведений.ПДМ_OutboxИнтеграции"
+        );
+        ЭлементБлокировки.Режим = РежимБлокировкиДанных.Исключительный;
+        ЭлементБлокировки.УстановитьЗначение("MessageId", RequestMessageId);
+        Блокировка.Заблокировать();
+
+        ЗаписьРегистрации =
+            РегистрыСведений.ПДМ_OutboxИнтеграции.СоздатьМенеджерЗаписи();
+        ЗаписьРегистрации.MessageId = RequestMessageId;
+        ЗаписьРегистрации.Прочитать();
+
+        Если ЗаписьРегистрации.EventType <> "RegisterEntityRequested"
+            Или ЗаписьРегистрации.SourceSystemInstance <> SourceSystemInstance
+            Или ЗаписьРегистрации.SourceObjectId <> SourceObjectId
+            Или ЗаписьРегистрации.EntityType <> EntityType Тогда
+            ВызватьИсключение "EOR_INBOX_REQUEST_NOT_FOUND_OR_MISMATCH";
+        КонецЕсли;
+
+        Если ЗначениеЗаполнено(ЗаписьРегистрации.EntityId)
+            И ЗаписьРегистрации.EntityId <> EntityId Тогда
+            ВызватьИсключение "EOR_INBOX_ENTITY_ID_CONFLICT";
+        КонецЕсли;
+
+        // Повтор подтверждения: если исходящий снимок уже поставлен в Outbox,
+        // повторно не создаём новую логическую публикацию.
+        ЗапросПовтора = Новый Запрос;
+        ЗапросПовтора.Текст =
+        "ВЫБРАТЬ ПЕРВЫЕ 1
+        |    Outbox.MessageId
+        |ИЗ
+        |    РегистрСведений.ПДМ_OutboxИнтеграции КАК Outbox
+        |ГДЕ
+        |    Outbox.EventType = &EventType
+        |    И Outbox.CausationId = &CausationId
+        |    И Outbox.EntityId = &EntityId";
+        ЗапросПовтора.УстановитьПараметр(
+            "EventType",
+            "NomenclatureSnapshotPublished"
+        );
+        ЗапросПовтора.УстановитьПараметр("CausationId", MessageId);
+        ЗапросПовтора.УстановитьПараметр("EntityId", EntityId);
+
+        Если ЗапросПовтора.Выполнить().Пустой() Тогда
+
+            // Восстанавливаем исходный неизменяемый снимок из запроса
+            // регистрации, а не читаем текущую карточку с возможной новой версией.
+            ЧтениеИсходногоJSON = Новый ЧтениеJSON;
+            ЧтениеИсходногоJSON.УстановитьСтроку(
+                ЗаписьРегистрации.EnvelopeJson
+            );
+            ИсходныйEnvelope = ПрочитатьJSON(ЧтениеИсходногоJSON);
+            ЧтениеИсходногоJSON.Закрыть();
+
+            Если ТипЗнч(ИсходныйEnvelope) <> Тип("Структура") Тогда
+                ВызватьИсключение "PDM_OUTBOX_ORIGINAL_ENVELOPE_INVALID";
+            КонецЕсли;
+
+            ИсходныйPayload = Неопределено;
+            Если Не ИсходныйEnvelope.Свойство("Payload", ИсходныйPayload)
+                Или ТипЗнч(ИсходныйPayload) <> Тип("Структура") Тогда
+                ВызватьИсключение "PDM_OUTBOX_ORIGINAL_PAYLOAD_INVALID";
+            КонецЕсли;
+
+            InitialSnapshot = Неопределено;
+            Если Не ИсходныйPayload.Свойство(
+                "InitialSnapshot",
+                InitialSnapshot
+            )
+                Или ТипЗнч(InitialSnapshot) <> Тип("Структура") Тогда
+                ВызватьИсключение "PDM_OUTBOX_INITIAL_SNAPSHOT_MISSING";
+            КонецЕсли;
+
+            // Не переносим legacy-поле ТипСообщения=nomenclature.upsert.
+            СнимокERP = Новый Структура;
+            Для Каждого ПолеСнимка Из InitialSnapshot Цикл
+                Если ПолеСнимка.Ключ <> "ТипСообщения" Тогда
+                    СнимокERP.Вставить(
+                        ПолеСнимка.Ключ,
+                        ПолеСнимка.Значение
+                    );
+                КонецЕсли;
+            КонецЦикла;
+
+            ДатаUTC = ТекущаяУниверсальнаяДата();
+            ДатаUTCСтрока = Формат(
+                ДатаUTC,
+                "ДФ=yyyy-MM-dd'T'HH:mm:ss'Z'"
+            );
+            НовыйMessageId = НРег(
+                Строка(Новый УникальныйИдентификатор())
+            );
+            JSONСнимка = ПДМ_ПреобразоватьПакетВJSON(СнимокERP);
+
+            НовыйEnvelope = Новый Структура;
+            НовыйEnvelope.Вставить("MessageId", НовыйMessageId);
+            НовыйEnvelope.Вставить("CreatedAtUtc", ДатаUTCСтрока);
+            НовыйEnvelope.Вставить("EventTimestampUtc", ДатаUTCСтрока);
+            НовыйEnvelope.Вставить(
+                "SourceSystemInstance",
+                SourceSystemInstance
+            );
+            НовыйEnvelope.Вставить("EntityId", EntityId);
+            НовыйEnvelope.Вставить("SourceObjectId", SourceObjectId);
+            НовыйEnvelope.Вставить("EntityType", EntityType);
+            НовыйEnvelope.Вставить(
+                "EventType",
+                "NomenclatureSnapshotPublished"
+            );
+            НовыйEnvelope.Вставить(
+                "EntityVersion",
+                ЗаписьРегистрации.EntityVersion
+            );
+            НовыйEnvelope.Вставить("SchemaVersion", "1.0");
+            НовыйEnvelope.Вставить("CorrelationId", CorrelationId);
+            НовыйEnvelope.Вставить("CausationId", MessageId);
+            НовыйEnvelope.Вставить("Payload", СнимокERP);
+
+            EnvelopeJson = ПДМ_ПреобразоватьПакетВJSON(НовыйEnvelope);
+            Если ПустаяСтрока(EnvelopeJson) Или ПустаяСтрока(JSONСнимка) Тогда
+                ВызватьИсключение "PDM_OUTBOX_SNAPSHOT_SERIALIZATION_FAILED";
+            КонецЕсли;
+
+            ЗаписьСнимка =
+                РегистрыСведений.ПДМ_OutboxИнтеграции.СоздатьМенеджерЗаписи();
+            ЗаписьСнимка.MessageId = НовыйMessageId;
+            ЗаписьСнимка.CreatedAtUtc = ДатаUTC;
+            ЗаписьСнимка.SourceSystemInstance = SourceSystemInstance;
+            ЗаписьСнимка.EntityId = EntityId;
+            ЗаписьСнимка.SourceObjectId = SourceObjectId;
+            ЗаписьСнимка.EntityType = EntityType;
+            ЗаписьСнимка.EventType = "NomenclatureSnapshotPublished";
+            ЗаписьСнимка.EntityVersion = ЗаписьРегистрации.EntityVersion;
+            ЗаписьСнимка.SchemaVersion = 1;
+            ЗаписьСнимка.EventTimestampUtc = ДатаUTC;
+            ЗаписьСнимка.CorrelationId = CorrelationId;
+            ЗаписьСнимка.CausationId = MessageId;
+            ЗаписьСнимка.EnvelopeJson = EnvelopeJson;
+            ЗаписьСнимка.EnvelopeHash = ПДМ_ПолучитьSHA256Hex(EnvelopeJson);
+            ЗаписьСнимка.DeliveryState = "Pending";
+            ЗаписьСнимка.AttemptCount = 0;
+            ЗаписьСнимка.NextAttemptAtUtc = ДатаUTC;
+            ЗаписьСнимка.Записать();
+
+        КонецЕсли;
+
+        ЗаписьРегистрации.EntityId = EntityId;
+        ЗаписьРегистрации.Записать();
+
+        ЗафиксироватьТранзакцию();
+
+    Исключение
+        ОтменитьТранзакцию();
+        ВызватьИсключение;
+    КонецПопытки;
+
+    Возврат Истина;
+
+КонецФункции
