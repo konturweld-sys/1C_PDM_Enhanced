@@ -872,10 +872,11 @@
 // Exchange и RoutingKey передаются вызывающей стороной: их нельзя
 // угадывать до сверки реальных bindings RabbitMQ.
 // Никаких DeclareQueue/DeclareExchange здесь нет: диспетчер не меняет топологию.
-Процедура ПДМ_ДоставитьOutboxРегистрации(
+Процедура ПДМ_ДоставитьOutboxПоТипуСобытия(
     Exchange,
     RoutingKey,
-    Лимит = 20) Экспорт
+    EventType,
+    Лимит = 20)
 
     Если ПустаяСтрока(Exchange) Или ПустаяСтрока(RoutingKey) Тогда
         ВызватьИсключение
@@ -922,7 +923,7 @@
 
     Пока Обработано < Лимит Цикл
 
-        Сообщение = ПДМ_OutboxЗахватитьСледующее(ИдентификаторОбработчика);
+        Сообщение = ПДМ_OutboxЗахватитьСледующее(ИдентификаторОбработчика, EventType);
         Если Сообщение = Неопределено Тогда
             Прервать;
         КонецЕсли;
@@ -978,7 +979,39 @@
 КонецПроцедуры
 
 
-Функция ПДМ_OutboxЗахватитьСледующее(ИдентификаторОбработчика)
+Процедура ПДМ_ДоставитьOutboxРегистрации(
+    Exchange,
+    RoutingKey,
+    Лимит = 20) Экспорт
+
+    ПДМ_ДоставитьOutboxПоТипуСобытия(
+        Exchange,
+        RoutingKey,
+        "RegisterEntityRequested",
+        Лимит
+    );
+
+КонецПроцедуры
+
+
+Процедура ПДМ_ДоставитьOutboxСнимковВERP(
+    Exchange,
+    RoutingKey,
+    Лимит = 20) Экспорт
+
+    ПДМ_ДоставитьOutboxПоТипуСобытия(
+        Exchange,
+        RoutingKey,
+        "NomenclatureSnapshotPublished",
+        Лимит
+    );
+
+КонецПроцедуры
+
+
+Функция ПДМ_OutboxЗахватитьСледующее(
+    ИдентификаторОбработчика,
+    EventType)
 
     СейчасUTC = ТекущаяУниверсальнаяДата();
 
@@ -989,16 +1022,20 @@
     |ИЗ
     |    РегистрСведений.ПДМ_OutboxИнтеграции КАК Outbox
     |ГДЕ
-    |    (Outbox.DeliveryState = &Pending
-    |        И Outbox.NextAttemptAtUtc <= &СейчасUTC)
-    |    ИЛИ
-    |    (Outbox.DeliveryState = &Sending
-    |        И Outbox.LeaseUntilUtc <= &СейчасUTC)
+    |    Outbox.EventType = &EventType
+    |    И (
+    |        (Outbox.DeliveryState = &Pending
+    |            И Outbox.NextAttemptAtUtc <= &СейчасUTC)
+    |        ИЛИ
+    |        (Outbox.DeliveryState = &Sending
+    |            И Outbox.LeaseUntilUtc <= &СейчасUTC)
+    |    )
     |УПОРЯДОЧИТЬ ПО Outbox.CreatedAtUtc";
 
     Запрос.УстановитьПараметр("Pending", "Pending");
     Запрос.УстановитьПараметр("Sending", "Sending");
     Запрос.УстановитьПараметр("СейчасUTC", СейчасUTC);
+    Запрос.УстановитьПараметр("EventType", EventType);
 
     Выборка = Запрос.Выполнить().Выбрать();
     Пока Выборка.Следующий() Цикл
