@@ -3,20 +3,20 @@
 	<ConfigVersions>
 		<Metadata name="Catalog.aps_ЭлементыСправочников" id="1f501737-e644-4acd-b003-a264b0c3ef3c" configVersion="bdc720d9ed934d271350f308b750bd841ceba874"/>
 		<Metadata name="Catalog.Номенклатура" id="ef9526f2-eaa0-40aa-b068-be3f01cfe384" configVersion="0f44b40a95a43259ca345aa99f34f1e954f54d5b"/>
-		<Metadata name="Catalog.Номенклатура.ObjectModule" id="ef9526f2-eaa0-40aa-b068-be3f01cfe384.0" configVersion="7dcb281ac5a5a82efc0292452ad078c07ca572d7"/>
+		<Metadata name="Catalog.Номенклатура.ObjectModule" id="ef9526f2-eaa0-40aa-b068-be3f01cfe384.0" configVersion="c1150164dd8921b88a04e1b549988eb297c1cb15"/>
 		<Metadata name="CommonModule.ПДМ_ЖурналИнтеграции" id="7f47e2b6-c371-46f9-82d5-78da07b89e90" configVersion="00fad848b84af4c5058bf19789a887c150242245"/>
-		<Metadata name="CommonModule.ПДМ_ЖурналИнтеграции.Module" id="7f47e2b6-c371-46f9-82d5-78da07b89e90.0" configVersion="979634f956d2e59174fcd7eb0eb0e243f327f35e"/>
+		<Metadata name="CommonModule.ПДМ_ЖурналИнтеграции.Module" id="7f47e2b6-c371-46f9-82d5-78da07b89e90.0" configVersion="fd596e7d8a0439487fef13feb9bdbcaf5750dce0"/>
 		<Metadata name="CommonModule.ПДМ_ИнтеграцияRabbitMQ" id="120f0f7f-16a1-4132-b9e7-2a6d86fa9e8c" configVersion="a86222d02ddc031821c0f262a209f58123a1878c"/>
-		<Metadata name="CommonModule.ПДМ_ИнтеграцияRabbitMQ.Module" id="120f0f7f-16a1-4132-b9e7-2a6d86fa9e8c.0" configVersion="24505067165759320a0cb08908ac6b85dc650144"/>
+		<Metadata name="CommonModule.ПДМ_ИнтеграцияRabbitMQ.Module" id="120f0f7f-16a1-4132-b9e7-2a6d86fa9e8c.0" configVersion="e168f4ec99fb717b5b5bd73decf4a0c29080db1a"/>
 		<Metadata name="CommonModule.ПДМ_ИнтеграцияВызов" id="872b5aaa-30e2-4b98-aa00-ea3624010460" configVersion="fe5bf88ca7fda7d92d9a7caeec5cf069aabba3f5"/>
-		<Metadata name="CommonModule.ПДМ_ИнтеграцияВызов.Module" id="872b5aaa-30e2-4b98-aa00-ea3624010460.0" configVersion="1d5e680ccf81389fd35d8a8f9b61a6aba6dd0ae2"/>
+		<Metadata name="CommonModule.ПДМ_ИнтеграцияВызов.Module" id="872b5aaa-30e2-4b98-aa00-ea3624010460.0" configVersion="0bd0946c990a8dabb6de08f85ad61bac70d409a1"/>
 		<Metadata name="CommonModule.ПДМ_РегламентныеЗаданияСервер" id="21b5b242-3820-4822-8c5d-a5d21f17fd70" configVersion="686a792efe04303f18de3cd7e7a5c920326b2a0f"/>
-		<Metadata name="CommonModule.ПДМ_РегламентныеЗаданияСервер.Module" id="21b5b242-3820-4822-8c5d-a5d21f17fd70.0" configVersion="c735d4020a472441cfd678b2ee6ae92956e09598"/>
+		<Metadata name="CommonModule.ПДМ_РегламентныеЗаданияСервер.Module" id="21b5b242-3820-4822-8c5d-a5d21f17fd70.0" configVersion="0efd1c0c0a0870fed56bb45bbf4f5af37233e335"/>
 		<Metadata name="CommonModule.ПДМ_ЧтениеСтатусовИзERP" id="5a5247b9-405b-49ed-bcac-72a60f1ab3ce" configVersion="e150424878d940aa91ebf70a5a3b008f0e17f310"/>
-		<Metadata name="CommonModule.ПДМ_ЧтениеСтатусовИзERP.Module" id="5a5247b9-405b-49ed-bcac-72a60f1ab3ce.0" configVersion="3ae0bd2f4cb080df3e2675ef22b97c29ffff19df"/>
+		<Metadata name="CommonModule.ПДМ_ЧтениеСтатусовИзERP.Module" id="5a5247b9-405b-49ed-bcac-72a60f1ab3ce.0" configVersion="7cf8a0a451c720a3a1ac1a68264cc1a59d88eff6"/>
 		<Metadata name="CommonTemplate.PinkRabbitMQ" id="5632a8cd-82cb-4a65-a6be-5e740a8cd0eb" configVersion="4d064c87d907926c42f6b90e5ccd796d2b7c137e"/>
 		<Metadata name="CommonTemplate.PinkRabbitMQ.Template" id="5632a8cd-82cb-4a65-a6be-5e740a8cd0eb.0" configVersion="8d853025b907248c6bbb3ed80705f326cfe26eb5"/>
-		<Metadata name="Configuration.Интеграция" id="a73c6d77-9e85-429f-b35e-11869be3eef9" configVersion="6c5fb25a2b566c549457fe4325d89b53971eab59"/>
+		<Metadata name="Configuration.Интеграция" id="a73c6d77-9e85-429f-b35e-11869be3eef9" configVersion="effc8638bc5b2df9ac77161618066d92a6f18a91"/>
 		<Metadata name="DataProcessor.ПДМ_НастройкаИнтеграцииRabbitMQ" id="99ca044b-8d40-447d-83d2-ab9589b730dd" configVersion="97701912adca3736565df94417ad784c024522b2">
 			<Metadata name="DataProcessor.ПДМ_НастройкаИнтеграцииRabbitMQ.Attribute.Пользователь" id="0e1a99c4-b818-4350-ba18-6834586ab046"/>
 			<Metadata name="DataProcessor.ПДМ_НастройкаИнтеграцииRabbitMQ.Attribute.ВиртуальныйХост" id="4d928c4f-eb40-486f-a570-079831b8504a"/>
@@ -29,7 +29,7 @@
 		</Metadata>
 		<Metadata name="DataProcessor.ПДМ_НастройкаИнтеграцииRabbitMQ.Form.Форма" id="fec858f8-b91a-424c-856e-4178ee3dd020" configVersion="d2e2eb79c4693ce17bde9c064742b46d7800a4d3"/>
 		<Metadata name="DataProcessor.ПДМ_НастройкаИнтеграцииRabbitMQ.Form.Форма.Form" id="fec858f8-b91a-424c-856e-4178ee3dd020.0" configVersion="9282eb81817a61258c4e440052847c6aabd8993c"/>
-		<Metadata name="InformationRegister.ПДМ_OutboxИнтеграции" id="f43ace8c-c299-42b3-b473-5e6b27e569ff" configVersion="7df014fe99155eb96ff830389b5d88ba149db12d">
+		<Metadata name="InformationRegister.ПДМ_OutboxИнтеграции" id="f43ace8c-c299-42b3-b473-5e6b27e569ff" configVersion="e9c1e7dc2d63f9fbfce3f32309ddece5040cd44b">
 			<Metadata name="InformationRegister.ПДМ_OutboxИнтеграции.Resource.CreatedAtUtc" id="0f0656c7-22f7-46d1-b516-c6c13afbf90b"/>
 			<Metadata name="InformationRegister.ПДМ_OutboxИнтеграции.Resource.CorrelationId" id="19bdc255-79b3-4f30-8db1-106c21c6c62a"/>
 			<Metadata name="InformationRegister.ПДМ_OutboxИнтеграции.Resource.PublishedAtUtc" id="427444db-8a56-49c5-833e-8f93df12f208"/>
@@ -53,7 +53,7 @@
 			<Metadata name="InformationRegister.ПДМ_OutboxИнтеграции.Resource.SourceSystemInstance" id="ef12112c-22a3-4374-ac2f-44f82dd03e2c"/>
 			<Metadata name="InformationRegister.ПДМ_OutboxИнтеграции.Resource.NextAttemptAtUtc" id="f0f2de05-5f42-4a33-be58-12fc64de7fbe"/>
 		</Metadata>
-		<Metadata name="InformationRegister.ПДМ_НастройкиИнтеграцииRabbitMQ" id="4e2ccf42-e16e-41d5-ad82-b6dfa8146020" configVersion="58bef7eb21e83b3a964becf1427ea4fbad234359">
+		<Metadata name="InformationRegister.ПДМ_НастройкиИнтеграцииRabbitMQ" id="4e2ccf42-e16e-41d5-ad82-b6dfa8146020" configVersion="c88a298abba7004eb255655118973c0c816daadf">
 			<Metadata name="InformationRegister.ПДМ_НастройкиИнтеграцииRabbitMQ.Resource.Пароль" id="104b9f77-2ded-4dae-a3f5-53a3497040c5"/>
 			<Metadata name="InformationRegister.ПДМ_НастройкиИнтеграцииRabbitMQ.Resource.Сервер" id="19d01225-f52f-4608-8f2f-1ed236dbe417"/>
 			<Metadata name="InformationRegister.ПДМ_НастройкиИнтеграцииRabbitMQ.Resource.Пользователь" id="36b224d6-0fc7-4082-9e5c-5f727b3279de"/>
@@ -62,6 +62,7 @@
 			<Metadata name="InformationRegister.ПДМ_НастройкиИнтеграцииRabbitMQ.Resource.TelegramТокенБота" id="8c8f8271-f139-4f6f-95c6-a4b2dc2b8250"/>
 			<Metadata name="InformationRegister.ПДМ_НастройкиИнтеграцииRabbitMQ.Resource.ИспользоватьОповещения" id="a2c37ffc-c1cb-47c4-ae80-9a5732e848ac"/>
 			<Metadata name="InformationRegister.ПДМ_НастройкиИнтеграцииRabbitMQ.Resource.ВиртуальныйХост" id="a4983779-eb2c-4738-8154-6e08805b8240"/>
+			<Metadata name="InformationRegister.ПДМ_НастройкиИнтеграцииRabbitMQ.Resource.SourceSystemInstance" id="ac11f4c9-7df9-4c6f-98c8-bfb44a3a3c62"/>
 		</Metadata>
 		<Metadata name="InformationRegister.ПДМ_СтатусыСинхронизацииСERP" id="30771e9a-f57c-4de2-83d0-a294eddba2e5" configVersion="fb46f81dc8505181eb75ebe988f36f849d041688">
 			<Metadata name="InformationRegister.ПДМ_СтатусыСинхронизацииСERP.Dimension.Номенклатура" id="35769f6d-7e1c-4486-bbc2-937a79ae9ee7"/>
