@@ -71,5 +71,6 @@
 			<Metadata name="InformationRegister.ПДМ_СтатусыСинхронизацииСERP.Resource.Статус" id="ff4f7413-e5c0-4919-a823-020665bfc9cb"/>
 		</Metadata>
 		<Metadata name="Language.Русский" id="de748ee6-b5c0-4ad0-a13d-e8ab5de22be3" configVersion="a845055b360c54caad7cd2223a7cbeaf21985633"/>
+			<Metadata name="ScheduledJob.ПДМ_OutboxDispatcher" id="6d79a2b8-3a4b-4e81-a3b6-9a7c7c28f741"/>
 	</ConfigVersions>
 </ConfigDumpInfo>

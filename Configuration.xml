@@ -65,6 +65,7 @@
 			<InformationRegister>ПДМ_НастройкиИнтеграцииRabbitMQ</InformationRegister>
 			<InformationRegister>ПДМ_СтатусыСинхронизацииСERP</InformationRegister>
 			<InformationRegister>ПДМ_OutboxИнтеграции</InformationRegister>
+					<ScheduledJob>ПДМ_OutboxDispatcher</ScheduledJob>
 		</ChildObjects>
 	</Configuration>
 </MetaDataObject>
