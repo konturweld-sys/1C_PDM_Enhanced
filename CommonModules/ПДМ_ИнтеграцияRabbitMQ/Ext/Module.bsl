@@ -1196,29 +1196,42 @@
 		Или Не ПДМ_EOR_ПроверитьUUID(EntityId) Тогда
 		ВызватьИсключение "EOR_CONFIRMATION_INVALID_UUID: MessageId или EntityId.";
 	КонецЕсли;
-	Если ТипЗнч(SourceSystemInstance) <> Тип("Строка")
-		Или ПустаяСтрока(СокрЛП(SourceSystemInstance))
-		Или СтрДлина(SourceSystemInstance) > 50 Тогда
+	Если ТипЗнч(SourceSystemInstance) <> Тип("Строка") Тогда
 		ВызватьИсключение "EOR_CONFIRMATION_INVALID_SOURCE_INSTANCE.";
 	КонецЕсли;
-	Если ТипЗнч(SourceObjectId) <> Тип("Строка")
-		Или ПустаяСтрока(SourceObjectId)
-		Или СтрДлина(SourceObjectId) > 150
+	Если ПустаяСтрока(СокрЛП(SourceSystemInstance)) Или СтрДлина(SourceSystemInstance) > 50 Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_SOURCE_INSTANCE.";
+	КонецЕсли;
+	Если ТипЗнч(SourceObjectId) <> Тип("Строка") Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_SOURCE_OBJECT_ID.";
+	КонецЕсли;
+	Если ПустаяСтрока(SourceObjectId) Или СтрДлина(SourceObjectId) > 150
 		Или Не ПДМ_EOR_ПроверитьUUID(SourceObjectId) Тогда
 		ВызватьИсключение "EOR_CONFIRMATION_INVALID_SOURCE_OBJECT_ID.";
 	КонецЕсли;
-	Если ТипЗнч(EntityType) <> Тип("Строка") Или EntityType <> "Nomenclature"
-		Или ТипЗнч(EventType) <> Тип("Строка") Или EventType <> "EntityRegistrationConfirmed"
-		Или ТипЗнч(SchemaVersion) <> Тип("Строка") Или SchemaVersion <> "1.0" Тогда
+	Если ТипЗнч(EntityType) <> Тип("Строка")
+		Или ТипЗнч(EventType) <> Тип("Строка")
+		Или ТипЗнч(SchemaVersion) <> Тип("Строка") Тогда
 		ВызватьИсключение "EOR_CONFIRMATION_UNSUPPORTED_CONTRACT.";
 	КонецЕсли;
-	Если ТипЗнч(EntityVersion) <> Тип("Число") Или EntityVersion < 1 Тогда
+	Если EntityType <> "Nomenclature" Или EventType <> "EntityRegistrationConfirmed"
+		Или SchemaVersion <> "1.0" Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_UNSUPPORTED_CONTRACT.";
+	КонецЕсли;
+	Если ТипЗнч(EntityVersion) <> Тип("Число") Тогда
 		ВызватьИсключение "EOR_CONFIRMATION_INVALID_ENTITY_VERSION.";
 	КонецЕсли;
-	Если ТипЗнч(CreatedAtUtc) <> Тип("Строка") Или ПустаяСтрока(CreatedAtUtc)
-		Или ТипЗнч(EventTimestampUtc) <> Тип("Строка") Или ПустаяСтрока(EventTimestampUtc)
-		Или ТипЗнч(CorrelationId) <> Тип("Строка") Или ПустаяСтрока(CorrelationId)
-		Или ТипЗнч(CausationId) <> Тип("Строка") Или ПустаяСтрока(CausationId) Тогда
+	Если EntityVersion < 1 Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_ENTITY_VERSION.";
+	КонецЕсли;
+	Если ТипЗнч(CreatedAtUtc) <> Тип("Строка")
+		Или ТипЗнч(EventTimestampUtc) <> Тип("Строка")
+		Или ТипЗнч(CorrelationId) <> Тип("Строка")
+		Или ТипЗнч(CausationId) <> Тип("Строка") Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_ENVELOPE_FIELDS.";
+	КонецЕсли;
+	Если ПустаяСтрока(CreatedAtUtc) Или ПустаяСтрока(EventTimestampUtc)
+		Или ПустаяСтрока(CorrelationId) Или ПустаяСтрока(CausationId) Тогда
 		ВызватьИсключение "EOR_CONFIRMATION_INVALID_ENVELOPE_FIELDS.";
 	КонецЕсли;
 	Если ТипЗнч(Payload) <> Тип("Структура") Тогда
@@ -1232,8 +1245,12 @@
 	PayloadEntityType = ПДМ_EOR_ПолучитьПоле(Payload, "EntityType");
 	PayloadEntityVersion = ПДМ_EOR_ПолучитьПоле(Payload, "EntityVersion");
 
-	Если Не ПДМ_EOR_ПроверитьUUID(RequestMessageId)
-		Или PayloadCausationId <> CausationId
+	Если Не ПДМ_EOR_ПроверитьUUID(RequestMessageId) Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_REQUEST_MESSAGE_ID.";
+	КонецЕсли;
+	Если PayloadCausationId <> CausationId
+		Или CausationId <> RequestMessageId
+		Или CorrelationId <> RequestMessageId
 		Или PayloadSourceSystemInstance <> SourceSystemInstance
 		Или PayloadSourceObjectId <> SourceObjectId
 		Или PayloadEntityType <> EntityType
