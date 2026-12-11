@@ -1326,7 +1326,7 @@
 	ЗаписьInbox.EntityType = Envelope.EntityType;
 	ЗаписьInbox.EventType = Envelope.EventType;
 	ЗаписьInbox.EntityVersion = Envelope.EntityVersion;
-	ЗаписьInbox.SchemaVersion = 1;
+	ЗаписьInbox.SchemaVersion = "1.0";
 	ЗаписьInbox.CorrelationId = Envelope.CorrelationId;
 	ЗаписьInbox.CausationId = Envelope.CausationId;
 	ЗаписьInbox.RequestMessageId = Envelope.RequestMessageId;
