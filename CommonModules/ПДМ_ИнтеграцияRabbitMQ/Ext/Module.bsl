@@ -1112,3 +1112,413 @@
 	КонецПопытки;
 
 КонецФункции
+
+
+////////////////////////////////////////////////////////////////////////////////
+// EOR -> PDM CONSUMER: EntityRegistrationConfirmed
+////////////////////////////////////////////////////////////////////////////////
+
+Функция ПДМ_EOR_ЕстьПоле(Данные, ИмяПоля)
+	ЗначениеПоля = Неопределено;
+	Возврат ТипЗнч(Данные) = Тип("Структура")
+		И Данные.Свойство(ИмяПоля, ЗначениеПоля);
+КонецФункции
+
+
+Функция ПДМ_EOR_ПроверитьUUID(ЗначениеUUID)
+	Если ТипЗнч(ЗначениеUUID) <> Тип("Строка")
+		Или СтрДлина(ЗначениеUUID) <> 36 Тогда
+		Возврат Ложь;
+	КонецЕсли;
+	Если Сред(ЗначениеUUID, 9, 1) <> "-"
+		Или Сред(ЗначениеUUID, 14, 1) <> "-"
+		Или Сред(ЗначениеUUID, 19, 1) <> "-"
+		Или Сред(ЗначениеUUID, 24, 1) <> "-" Тогда
+		Возврат Ложь;
+	КонецЕсли;
+	ДопустимыеСимволы = "0123456789abcdefABCDEF";
+	Для Индекс = 1 По 36 Цикл
+		Если Индекс = 9 Или Индекс = 14 Или Индекс = 19 Или Индекс = 24 Тогда
+			Продолжить;
+		КонецЕсли;
+		Если СтрНайти(ДопустимыеСимволы, Сред(ЗначениеUUID, Индекс, 1)) = 0 Тогда
+			Возврат Ложь;
+		КонецЕсли;
+	КонецЦикла;
+	Возврат Истина;
+КонецФункции
+
+
+Функция ПДМ_EOR_ПрочитатьEnvelope(ТелоСообщения)
+	ЧтениеJSON = Новый ЧтениеJSON;
+	ЧтениеJSON.УстановитьСтроку(ТелоСообщения);
+	Попытка
+		Данные = ПрочитатьJSON(ЧтениеJSON);
+		ЧтениеJSON.Закрыть();
+	Исключение
+		ЧтениеJSON.Закрыть();
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_JSON: " + ОписаниеОшибки();
+	КонецПопытки;
+	Если ТипЗнч(Данные) <> Тип("Структура") Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_ENVELOPE: корень JSON должен быть объектом.";
+	КонецЕсли;
+	Возврат Данные;
+КонецФункции
+
+
+Функция ПДМ_EOR_ПолучитьПоле(Данные, ИмяПоля)
+	ЗначениеПоля = Неопределено;
+	Если Не Данные.Свойство(ИмяПоля, ЗначениеПоля) Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_REQUIRED_FIELD: " + ИмяПоля;
+	КонецЕсли;
+	Возврат ЗначениеПоля;
+КонецФункции
+
+
+Функция ПДМ_EOR_ПроверитьПодтверждение(Envelope)
+	MessageId = ПДМ_EOR_ПолучитьПоле(Envelope, "MessageId");
+	CreatedAtUtc = ПДМ_EOR_ПолучитьПоле(Envelope, "CreatedAtUtc");
+	EventTimestampUtc = ПДМ_EOR_ПолучитьПоле(Envelope, "EventTimestampUtc");
+	SourceSystemInstance = ПДМ_EOR_ПолучитьПоле(Envelope, "SourceSystemInstance");
+	EntityId = ПДМ_EOR_ПолучитьПоле(Envelope, "EntityId");
+	SourceObjectId = ПДМ_EOR_ПолучитьПоле(Envelope, "SourceObjectId");
+	EntityType = ПДМ_EOR_ПолучитьПоле(Envelope, "EntityType");
+	EventType = ПДМ_EOR_ПолучитьПоле(Envelope, "EventType");
+	EntityVersion = ПДМ_EOR_ПолучитьПоле(Envelope, "EntityVersion");
+	SchemaVersion = ПДМ_EOR_ПолучитьПоле(Envelope, "SchemaVersion");
+	CorrelationId = ПДМ_EOR_ПолучитьПоле(Envelope, "CorrelationId");
+	CausationId = ПДМ_EOR_ПолучитьПоле(Envelope, "CausationId");
+	Payload = ПДМ_EOR_ПолучитьПоле(Envelope, "Payload");
+
+	Если Не ПДМ_EOR_ПроверитьUUID(MessageId)
+		Или Не ПДМ_EOR_ПроверитьUUID(EntityId) Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_UUID: MessageId или EntityId.";
+	КонецЕсли;
+	Если ТипЗнч(SourceSystemInstance) <> Тип("Строка")
+		Или ПустаяСтрока(СокрЛП(SourceSystemInstance))
+		Или СтрДлина(SourceSystemInstance) > 50 Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_SOURCE_INSTANCE.";
+	КонецЕсли;
+	Если ТипЗнч(SourceObjectId) <> Тип("Строка")
+		Или ПустаяСтрока(SourceObjectId)
+		Или СтрДлина(SourceObjectId) > 150 Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_SOURCE_OBJECT_ID.";
+	КонецЕсли;
+	Если ТипЗнч(EntityType) <> Тип("Строка") Или EntityType <> "Nomenclature"
+		Или ТипЗнч(EventType) <> Тип("Строка") Или EventType <> "EntityRegistrationConfirmed"
+		Или ТипЗнч(SchemaVersion) <> Тип("Строка") Или SchemaVersion <> "1.0" Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_UNSUPPORTED_CONTRACT.";
+	КонецЕсли;
+	Если ТипЗнч(EntityVersion) <> Тип("Число") Или EntityVersion < 1 Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_ENTITY_VERSION.";
+	КонецЕсли;
+	Если ТипЗнч(CreatedAtUtc) <> Тип("Строка") Или ПустаяСтрока(CreatedAtUtc)
+		Или ТипЗнч(EventTimestampUtc) <> Тип("Строка") Или ПустаяСтрока(EventTimestampUtc)
+		Или ТипЗнч(CorrelationId) <> Тип("Строка") Или ПустаяСтрока(CorrelationId)
+		Или ТипЗнч(CausationId) <> Тип("Строка") Или ПустаяСтрока(CausationId) Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_ENVELOPE_FIELDS.";
+	КонецЕсли;
+	Если ТипЗнч(Payload) <> Тип("Структура") Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_INVALID_PAYLOAD.";
+	КонецЕсли;
+
+	RequestMessageId = ПДМ_EOR_ПолучитьПоле(Payload, "RequestMessageId");
+	PayloadCausationId = ПДМ_EOR_ПолучитьПоле(Payload, "CausationId");
+	PayloadSourceSystemInstance = ПДМ_EOR_ПолучитьПоле(Payload, "SourceSystemInstance");
+	PayloadSourceObjectId = ПДМ_EOR_ПолучитьПоле(Payload, "SourceObjectId");
+	PayloadEntityType = ПДМ_EOR_ПолучитьПоле(Payload, "EntityType");
+	PayloadEntityVersion = ПДМ_EOR_ПолучитьПоле(Payload, "EntityVersion");
+
+	Если Не ПДМ_EOR_ПроверитьUUID(RequestMessageId)
+		Или PayloadCausationId <> CausationId
+		Или PayloadSourceSystemInstance <> SourceSystemInstance
+		Или PayloadSourceObjectId <> SourceObjectId
+		Или PayloadEntityType <> EntityType
+		Или PayloadEntityVersion <> EntityVersion Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_PAYLOAD_MISMATCH.";
+	КонецЕсли;
+
+	Результат = Новый Структура;
+	Результат.Вставить("MessageId", НРег(MessageId));
+	Результат.Вставить("CreatedAtUtc", CreatedAtUtc);
+	Результат.Вставить("EventTimestampUtc", EventTimestampUtc);
+	Результат.Вставить("SourceSystemInstance", SourceSystemInstance);
+	Результат.Вставить("EntityId", НРег(EntityId));
+	Результат.Вставить("SourceObjectId", НРег(SourceObjectId));
+	Результат.Вставить("EntityType", EntityType);
+	Результат.Вставить("EventType", EventType);
+	Результат.Вставить("EntityVersion", EntityVersion);
+	Результат.Вставить("SchemaVersion", SchemaVersion);
+	Результат.Вставить("CorrelationId", CorrelationId);
+	Результат.Вставить("CausationId", CausationId);
+	Результат.Вставить("RequestMessageId", НРег(RequestMessageId));
+	Результат.Вставить("Payload", Payload);
+	Возврат Результат;
+КонецФункции
+
+
+Функция ПДМ_EOR_НайтиInbox(MessageId)
+	Запрос = Новый Запрос;
+	Запрос.Текст =
+	"ВЫБРАТЬ ПЕРВЫЕ 1
+	|   Inbox.MessageId КАК MessageId
+	|ИЗ
+	|   РегистрСведений.ПДМ_InboxИнтеграции КАК Inbox
+	|ГДЕ
+	|   Inbox.MessageId = &MessageId";
+	Запрос.УстановитьПараметр("MessageId", MessageId);
+	Выборка = Запрос.Выполнить().Выбрать();
+	Возврат Выборка.Следующий();
+КонецФункции
+
+
+Функция ПДМ_EOR_НайтиСоответствие(SourceSystemInstance, SourceObjectId)
+	Запрос = Новый Запрос;
+	Запрос.Текст =
+	"ВЫБРАТЬ ПЕРВЫЕ 1
+	|   Соответствия.EntityId КАК EntityId
+	|ИЗ
+	|   РегистрСведений.ПДМ_СоответствиеОбъектов КАК Соответствия
+	|ГДЕ
+	|   Соответствия.SourceSystemInstance = &SourceSystemInstance
+	|   И Соответствия.SourceObjectId = &SourceObjectId";
+	Запрос.УстановитьПараметр("SourceSystemInstance", SourceSystemInstance);
+	Запрос.УстановитьПараметр("SourceObjectId", SourceObjectId);
+	Выборка = Запрос.Выполнить().Выбрать();
+	Если Выборка.Следующий() Тогда
+		Возврат Выборка.EntityId;
+	КонецЕсли;
+	Возврат "";
+КонецФункции
+
+
+Процедура ПДМ_EOR_ЗаписатьInbox(Envelope, ТелоСообщения, ДатаUTC)
+	ЗаписьInbox = РегистрыСведений.ПДМ_InboxИнтеграции.СоздатьМенеджерЗаписи();
+	ЗаписьInbox.MessageId = Envelope.MessageId;
+	ЗаписьInbox.CreatedAtUtc = ДатаUTC;
+	ЗаписьInbox.SourceSystemInstance = Envelope.SourceSystemInstance;
+	ЗаписьInbox.SourceObjectId = Envelope.SourceObjectId;
+	ЗаписьInbox.EntityId = Envelope.EntityId;
+	ЗаписьInbox.EntityType = Envelope.EntityType;
+	ЗаписьInbox.EventType = Envelope.EventType;
+	ЗаписьInbox.EntityVersion = Envelope.EntityVersion;
+	ЗаписьInbox.SchemaVersion = 1;
+	ЗаписьInbox.CorrelationId = Envelope.CorrelationId;
+	ЗаписьInbox.CausationId = Envelope.CausationId;
+	ЗаписьInbox.RequestMessageId = Envelope.RequestMessageId;
+	ЗаписьInbox.ProcessingStatus = "Обработано";
+	ЗаписьInbox.ProcessedAtUtc = ДатаUTC;
+	ЗаписьInbox.EnvelopeJson = ТелоСообщения;
+	ЗаписьInbox.EnvelopeHash = ПДМ_ПолучитьSHA256Hex(ТелоСообщения);
+	ЗаписьInbox.Записать();
+КонецПроцедуры
+
+
+Процедура ПДМ_EOR_ЗаписатьСоответствие(Envelope, ДатаUTC)
+	ЗаписьСоответствия = РегистрыСведений.ПДМ_СоответствиеОбъектов.СоздатьМенеджерЗаписи();
+	ЗаписьСоответствия.SourceSystemInstance = Envelope.SourceSystemInstance;
+	ЗаписьСоответствия.SourceObjectId = Envelope.SourceObjectId;
+	ЗаписьСоответствия.EntityId = Envelope.EntityId;
+	ЗаписьСоответствия.EntityType = Envelope.EntityType;
+	ЗаписьСоответствия.EntityVersion = Envelope.EntityVersion;
+	ЗаписьСоответствия.ConfirmedAtUtc = ДатаUTC;
+	ЗаписьСоответствия.RequestMessageId = Envelope.RequestMessageId;
+	ЗаписьСоответствия.ConfirmationMessageId = Envelope.MessageId;
+	ЗаписьСоответствия.Записать();
+КонецПроцедуры
+
+
+Процедура ПДМ_EOR_ЗаписатьSnapshotВOutbox(Envelope, Источник, ДатаUTC)
+	MessageId = НРег(Строка(Новый УникальныйИдентификатор()));
+	ДатаUTCСтрока = Формат(ДатаUTC, "ДФ=yyyy-MM-dd'T'HH:mm:ss'Z'");
+	Payload = ПДМ_СформироватьПакетНоменклатуры(Источник);
+	// UUID в Payload всегда локальный идентификатор PDM, не EntityId EOR.
+	Payload.UUID = Envelope.SourceObjectId;
+
+	Событие = Новый Структура;
+	Событие.Вставить("MessageId", MessageId);
+	Событие.Вставить("CreatedAtUtc", ДатаUTCСтрока);
+	Событие.Вставить("EventTimestampUtc", ДатаUTCСтрока);
+	Событие.Вставить("SourceSystemInstance", Envelope.SourceSystemInstance);
+	Событие.Вставить("EntityId", Envelope.EntityId);
+	Событие.Вставить("SourceObjectId", Envelope.SourceObjectId);
+	Событие.Вставить("EntityType", "Nomenclature");
+	Событие.Вставить("EventType", "ItemSnapshotPublished");
+	Событие.Вставить("EntityVersion", Envelope.EntityVersion);
+	Событие.Вставить("SchemaVersion", "1.0");
+	Событие.Вставить("CorrelationId", Envelope.CorrelationId);
+	// Производное событие указывает на подтверждение EOR как причину.
+	Событие.Вставить("CausationId", Envelope.MessageId);
+	Событие.Вставить("Payload", Payload);
+
+	EnvelopeJson = ПДМ_ПреобразоватьПакетВJSON(Событие);
+	Если ПустаяСтрока(EnvelopeJson) Тогда
+		ВызватьИсключение "Не удалось сериализовать ItemSnapshotPublished.";
+	КонецЕсли;
+
+	ЗаписьOutbox = РегистрыСведений.ПДМ_OutboxИнтеграции.СоздатьМенеджерЗаписи();
+	ЗаписьOutbox.MessageId = MessageId;
+	ЗаписьOutbox.CreatedAtUtc = ДатаUTC;
+	ЗаписьOutbox.SourceSystemInstance = Envelope.SourceSystemInstance;
+	ЗаписьOutbox.EntityId = Envelope.EntityId;
+	ЗаписьOutbox.SourceObjectId = Envelope.SourceObjectId;
+	ЗаписьOutbox.EntityType = "Nomenclature";
+	ЗаписьOutbox.EventType = "ItemSnapshotPublished";
+	ЗаписьOutbox.EntityVersion = Envelope.EntityVersion;
+	ЗаписьOutbox.SchemaVersion = 1;
+	ЗаписьOutbox.EventTimestampUtc = ДатаUTC;
+	ЗаписьOutbox.CorrelationId = Envelope.CorrelationId;
+	ЗаписьOutbox.CausationId = Envelope.MessageId;
+	ЗаписьOutbox.EnvelopeJson = EnvelopeJson;
+	ЗаписьOutbox.EnvelopeHash = ПДМ_ПолучитьSHA256Hex(EnvelopeJson);
+	ЗаписьOutbox.DeliveryState = "Pending";
+	ЗаписьOutbox.AttemptCount = 0;
+	ЗаписьOutbox.NextAttemptAtUtc = ДатаUTC;
+	ЗаписьOutbox.Записать();
+КонецПроцедуры
+
+
+Функция ПДМ_EOR_ОбработатьПодтверждение(Брокер, ТелоСообщения, DeliveryTag)
+	EnvelopeRaw = ПДМ_EOR_ПрочитатьEnvelope(ТелоСообщения);
+	Попытка
+		Envelope = ПДМ_EOR_ПроверитьПодтверждение(EnvelopeRaw);
+	Исключение
+		ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONSUMER", ОписаниеОшибки());
+		Брокер.BasicReject(DeliveryTag);
+		Возврат "Rejected";
+	КонецПопытки;
+
+	Если ПДМ_EOR_НайтиInbox(Envelope.MessageId) Тогда
+		Брокер.BasicAck(DeliveryTag);
+		Возврат "DuplicateMessage";
+	КонецЕсли;
+
+	Попытка
+		НачатьТранзакцию();
+
+		// Блокировки исключают параллельную обработку одного MessageId
+		// и конфликтующую запись соответствия для одной пары источника.
+		Блокировка = Новый БлокировкаДанных;
+		ЭлементБлокировки = Блокировка.Добавить("РегистрСведений.ПДМ_InboxИнтеграции");
+		ЭлементБлокировки.УстановитьЗначение("MessageId", Envelope.MessageId);
+		ЭлементБлокировки = Блокировка.Добавить("РегистрСведений.ПДМ_СоответствиеОбъектов");
+		ЭлементБлокировки.УстановитьЗначение("SourceSystemInstance", Envelope.SourceSystemInstance);
+		ЭлементБлокировки.УстановитьЗначение("SourceObjectId", Envelope.SourceObjectId);
+		Блокировка.Заблокировать();
+
+		Если ПДМ_EOR_НайтиInbox(Envelope.MessageId) Тогда
+			ЗафиксироватьТранзакцию();
+			Брокер.BasicAck(DeliveryTag);
+			Возврат "DuplicateMessage";
+		КонецЕсли;
+
+		СуществующийEntityId = ПДМ_EOR_НайтиСоответствие(
+			Envelope.SourceSystemInstance,
+			Envelope.SourceObjectId
+		);
+		Если Не ПустаяСтрока(СуществующийEntityId)
+			И НРег(СуществующийEntityId) <> Envelope.EntityId Тогда
+			ОтменитьТранзакцию();
+			ТекстКонфликта = "MAPPING_CONFLICT: SourceSystemInstance="
+				+ Envelope.SourceSystemInstance
+				+ "; SourceObjectId=" + Envelope.SourceObjectId
+				+ "; existing EntityId=" + СуществующийEntityId
+				+ "; incoming EntityId=" + Envelope.EntityId
+				+ "; MessageId=" + Envelope.MessageId;
+			ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_MAPPING_CONFLICT", ТекстКонфликта);
+			Брокер.BasicReject(DeliveryTag);
+			Возврат "MappingConflict";
+		КонецЕсли;
+
+		СсылкаНоменклатуры = Справочники.Номенклатура.НайтиПоУникальномуИдентификатору(
+			Новый УникальныйИдентификатор(Envelope.SourceObjectId)
+		);
+		Если Не ЗначениеЗаполнено(СсылкаНоменклатуры) Тогда
+			ВызватьИсключение "EOR_CONFIRMATION_SOURCE_OBJECT_NOT_FOUND: " + Envelope.SourceObjectId;
+		КонецЕсли;
+
+		ДатаUTC = ТекущаяУниверсальнаяДата();
+		Если ПустаяСтрока(СуществующийEntityId) Тогда
+			ПДМ_EOR_ЗаписатьСоответствие(Envelope, ДатаUTC);
+			Источник = СсылкаНоменклатуры.ПолучитьОбъект();
+			ПДМ_EOR_ЗаписатьSnapshotВOutbox(Envelope, Источник, ДатаUTC);
+		КонецЕсли;
+
+		// Для нового MessageId при уже существующем том же EntityId
+		// сохраняем Inbox, но повторный ERP snapshot не создаём.
+		ПДМ_EOR_ЗаписатьInbox(Envelope, ТелоСообщения, ДатаUTC);
+		ЗафиксироватьТранзакцию();
+
+	Исключение
+		Если ТранзакцияАктивна() Тогда
+			ОтменитьТранзакцию();
+		КонецЕсли;
+		ВызватьИсключение;
+	КонецПопытки;
+
+	// ACK разрешён только после успешного commit Inbox + mapping + Outbox.
+	Брокер.BasicAck(DeliveryTag);
+	Возврат "Processed";
+КонецФункции
+
+
+Процедура ПДМ_ВыполнитьEORConsumer() Экспорт
+	Очередь = "eor_to_pdm_events";
+	ИдентификаторПотребителя = "pdm-eor-consumer";
+	Prefetch = 10;
+	ЛимитСообщений = 50;
+	ТаймаутМС = 1000;
+
+	Брокер = ПДМ_СоздатьБрокер();
+	Попытка
+		ТегПотребителя = Брокер.BasicConsume(
+			Очередь,
+			ИдентификаторПотребителя,
+			Ложь,
+			Ложь,
+			Prefetch,
+			"{}"
+		);
+		Если ПустаяСтрока(ТегПотребителя) Тогда
+			ОшибкаКомпоненты = Брокер.GetLastError();
+			ВызватьИсключение "Не удалось запустить Consumer eor_to_pdm_events: " + ОшибкаКомпоненты;
+		КонецЕсли;
+
+		Для НомерСообщения = 1 По ЛимитСообщений Цикл
+			ТелоСообщения = "";
+			DeliveryTag = 0;
+			Брокер.BasicConsumeMessage(Очередь, ТелоСообщения, DeliveryTag, ТаймаутМС);
+			Если ПустаяСтрока(ТелоСообщения) Тогда
+				ОшибкаКомпоненты = Брокер.GetLastError();
+				Если Не ПустаяСтрока(ОшибкаКомпоненты) Тогда
+					ВызватьИсключение "Ошибка чтения eor_to_pdm_events: " + ОшибкаКомпоненты;
+				КонецЕсли;
+				Прервать;
+			КонецЕсли;
+
+			Попытка
+				ПДМ_EOR_ОбработатьПодтверждение(Брокер, ТелоСообщения, DeliveryTag);
+			Исключение
+				ТекстОшибки = КраткоеПредставлениеОшибки(ИнформацияОбОшибке());
+				ПДМ_ЖурналИнтеграции.Записать(
+					"ERROR",
+					"EOR_CONSUMER",
+					"Сообщение оставлено без ACK/Reject для повторной доставки: " + ТекстОшибки
+				);
+				// При временной/внутренней ошибке не подтверждаем сообщение.
+				// Освобождение объекта соединения заставляет брокерскую сессию завершиться.
+				Брокер = Неопределено;
+				Возврат;
+			КонецПопытки;
+		КонецЦикла;
+
+	Исключение
+		ТекстОшибки = КраткоеПредставлениеОшибки(ИнформацияОбОшибке());
+		ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONSUMER", ТекстОшибки);
+		Брокер = Неопределено;
+		ВызватьИсключение;
+	КонецПопытки;
+
+	Брокер = Неопределено;
+КонецПроцедуры
+
