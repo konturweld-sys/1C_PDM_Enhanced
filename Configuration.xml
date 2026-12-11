@@ -68,6 +68,7 @@
 			<InformationRegister>ПДМ_InboxИнтеграции</InformationRegister>
 			<InformationRegister>ПДМ_СоответствиеОбъектов</InformationRegister>
 					<ScheduledJob>ПДМ_OutboxDispatcher</ScheduledJob>
+			<ScheduledJob>ПДМ_EORConsumer</ScheduledJob>
 		</ChildObjects>
 	</Configuration>
 </MetaDataObject>
