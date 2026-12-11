@@ -1510,7 +1510,11 @@
 			Новый УникальныйИдентификатор(Envelope.SourceObjectId)
 		);
 		Если Не ЗначениеЗаполнено(СсылкаНоменклатуры) Тогда
-			ВызватьИсключение "EOR_CONFIRMATION_SOURCE_OBJECT_NOT_FOUND: " + Envelope.SourceObjectId;
+			ОтменитьТранзакцию();
+			ТекстОшибки = "EOR_CONFIRMATION_SOURCE_OBJECT_NOT_FOUND: " + Envelope.SourceObjectId;
+			ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONSUMER_INVALID", ТекстОшибки);
+			Брокер.BasicReject(DeliveryTag);
+			Возврат "SourceObjectNotFound";
 		КонецЕсли;
 
 		ДатаUTC = ТекущаяУниверсальнаяДата();
@@ -1540,7 +1544,7 @@
 
 Процедура ПДМ_ВыполнитьEORConsumer() Экспорт
 	Очередь = "eor_to_pdm_events";
-	ИдентификаторПотребителя = "pdm-eor-consumer";
+	ИдентификаторПотребителя = "pdm-eor-" + НРег(Строка(Новый УникальныйИдентификатор()));
 	Prefetch = 10;
 	ЛимитСообщений = 50;
 	ТаймаутМС = 1000;
