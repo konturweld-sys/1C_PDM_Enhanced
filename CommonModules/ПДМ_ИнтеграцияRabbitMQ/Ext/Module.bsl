@@ -1126,8 +1126,10 @@
 
 
 Функция ПДМ_EOR_ПроверитьUUID(ЗначениеUUID)
-	Если ТипЗнч(ЗначениеUUID) <> Тип("Строка")
-		Или СтрДлина(ЗначениеUUID) <> 36 Тогда
+	Если ТипЗнч(ЗначениеUUID) <> Тип("Строка") Тогда
+		Возврат Ложь;
+	КонецЕсли;
+	Если СтрДлина(ЗначениеUUID) <> 36 Тогда
 		Возврат Ложь;
 	КонецЕсли;
 	Если Сред(ЗначениеUUID, 9, 1) <> "-"
@@ -1201,7 +1203,8 @@
 	КонецЕсли;
 	Если ТипЗнч(SourceObjectId) <> Тип("Строка")
 		Или ПустаяСтрока(SourceObjectId)
-		Или СтрДлина(SourceObjectId) > 150 Тогда
+		Или СтрДлина(SourceObjectId) > 150
+		Или Не ПДМ_EOR_ПроверитьUUID(SourceObjectId) Тогда
 		ВызватьИсключение "EOR_CONFIRMATION_INVALID_SOURCE_OBJECT_ID.";
 	КонецЕсли;
 	Если ТипЗнч(EntityType) <> Тип("Строка") Или EntityType <> "Nomenclature"
@@ -1254,6 +1257,27 @@
 	Результат.Вставить("RequestMessageId", НРег(RequestMessageId));
 	Результат.Вставить("Payload", Payload);
 	Возврат Результат;
+КонецФункции
+
+
+Функция ПДМ_EOR_НайтиИсходныйЗапрос(Envelope)
+	Запрос = Новый Запрос;
+	Запрос.Текст =
+	"ВЫБРАТЬ ПЕРВЫЕ 1
+	|   Outbox.MessageId КАК MessageId
+	|ИЗ
+	|   РегистрСведений.ПДМ_OutboxИнтеграции КАК Outbox
+	|ГДЕ
+	|   Outbox.MessageId = &RequestMessageId
+	|   И Outbox.SourceSystemInstance = &SourceSystemInstance
+	|   И Outbox.SourceObjectId = &SourceObjectId
+	|   И Outbox.EventType = &EventType";
+	Запрос.УстановитьПараметр("RequestMessageId", Envelope.RequestMessageId);
+	Запрос.УстановитьПараметр("SourceSystemInstance", Envelope.SourceSystemInstance);
+	Запрос.УстановитьПараметр("SourceObjectId", Envelope.SourceObjectId);
+	Запрос.УстановитьПараметр("EventType", "RegisterEntityRequested");
+	Выборка = Запрос.Выполнить().Выбрать();
+	Возврат Выборка.Следующий();
 КонецФункции
 
 
@@ -1379,14 +1403,49 @@
 
 
 Функция ПДМ_EOR_ОбработатьПодтверждение(Брокер, ТелоСообщения, DeliveryTag)
-	EnvelopeRaw = ПДМ_EOR_ПрочитатьEnvelope(ТелоСообщения);
 	Попытка
+		EnvelopeRaw = ПДМ_EOR_ПрочитатьEnvelope(ТелоСообщения);
 		Envelope = ПДМ_EOR_ПроверитьПодтверждение(EnvelopeRaw);
 	Исключение
-		ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONSUMER", ОписаниеОшибки());
+		ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONSUMER_INVALID", ОписаниеОшибки());
 		Брокер.BasicReject(DeliveryTag);
 		Возврат "Rejected";
 	КонецПопытки;
+
+	// Проверяем AMQP properties против данных тела сообщения, если они заданы.
+	AMQPMessageId = Брокер.MessageId;
+	Если Не ПустаяСтрока(AMQPMessageId)
+		И НРег(AMQPMessageId) <> Envelope.MessageId Тогда
+		ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONSUMER_INVALID",
+			"AMQP MessageId не совпадает с MessageId envelope: " + AMQPMessageId);
+		Брокер.BasicReject(DeliveryTag);
+		Возврат "Rejected";
+	КонецЕсли;
+	AMQPCorrelationId = Брокер.CorrelationId;
+	Если Не ПустаяСтрока(AMQPCorrelationId)
+		И AMQPCorrelationId <> Envelope.CorrelationId Тогда
+		ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONSUMER_INVALID",
+			"AMQP CorrelationId не совпадает с CorrelationId envelope.");
+		Брокер.BasicReject(DeliveryTag);
+		Возврат "Rejected";
+	КонецЕсли;
+
+	НастройкиPDM = ПДМ_ПолучитьНастройки();
+	Если НастройкиPDM.SourceSystemInstance <> Envelope.SourceSystemInstance Тогда
+		ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONSUMER_WRONG_INSTANCE",
+			"Подтверждение адресовано другому экземпляру PDM: " + Envelope.SourceSystemInstance);
+		Брокер.BasicReject(DeliveryTag);
+		Возврат "Rejected";
+	КонецЕсли;
+
+	Если Envelope.CausationId <> Envelope.RequestMessageId
+		Или Не ПДМ_EOR_НайтиИсходныйЗапрос(Envelope) Тогда
+		ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONSUMER_ORPHAN_CONFIRMATION",
+			"Не найден исходный RegisterEntityRequested для RequestMessageId="
+			+ Envelope.RequestMessageId);
+		Брокер.BasicReject(DeliveryTag);
+		Возврат "Rejected";
+	КонецЕсли;
 
 	Если ПДМ_EOR_НайтиInbox(Envelope.MessageId) Тогда
 		Брокер.BasicAck(DeliveryTag);
