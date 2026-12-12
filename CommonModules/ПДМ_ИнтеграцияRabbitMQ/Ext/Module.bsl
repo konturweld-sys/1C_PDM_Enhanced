@@ -1277,11 +1277,11 @@
 КонецФункции
 
 
-Функция ПДМ_EOR_НайтиИсходныйЗапрос(Envelope)
+Функция ПДМ_EOR_ПолучитьВерсиюИсходногоЗапроса(Envelope)
 	Запрос = Новый Запрос;
 	Запрос.Текст =
 	"ВЫБРАТЬ ПЕРВЫЕ 1
-	|   Outbox.MessageId КАК MessageId
+	|   Outbox.EntityVersion КАК EntityVersion
 	|ИЗ
 	|   РегистрСведений.ПДМ_OutboxИнтеграции КАК Outbox
 	|ГДЕ
@@ -1294,7 +1294,10 @@
 	Запрос.УстановитьПараметр("SourceObjectId", Envelope.SourceObjectId);
 	Запрос.УстановитьПараметр("EventType", "RegisterEntityRequested");
 	Выборка = Запрос.Выполнить().Выбрать();
-	Возврат Выборка.Следующий();
+	Если Выборка.Следующий() Тогда
+		Возврат Выборка.EntityVersion;
+	КонецЕсли;
+	Возврат Неопределено;
 КонецФункции
 
 
@@ -1455,13 +1458,31 @@
 		Возврат "Rejected";
 	КонецЕсли;
 
-	Если Envelope.CausationId <> Envelope.RequestMessageId
-		Или Не ПДМ_EOR_НайтиИсходныйЗапрос(Envelope) Тогда
+	Если Envelope.CausationId <> Envelope.RequestMessageId Тогда
+		ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONSUMER_ORPHAN_CONFIRMATION",
+			"CausationId не совпадает с RequestMessageId: " + Envelope.RequestMessageId);
+		Брокер.BasicReject(DeliveryTag);
+		Возврат "Rejected";
+	КонецЕсли;
+
+	ВерсияИсходногоЗапроса = ПДМ_EOR_ПолучитьВерсиюИсходногоЗапроса(Envelope);
+	Если ВерсияИсходногоЗапроса = Неопределено Тогда
 		ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONSUMER_ORPHAN_CONFIRMATION",
 			"Не найден исходный RegisterEntityRequested для RequestMessageId="
 			+ Envelope.RequestMessageId);
 		Брокер.BasicReject(DeliveryTag);
 		Возврат "Rejected";
+	КонецЕсли;
+
+	Если ВерсияИсходногоЗапроса <> Envelope.EntityVersion Тогда
+		ТекстКонфликтаВерсии = "EOR_CONFIRMATION_ENTITY_VERSION_MISMATCH: RequestMessageId="
+			+ Envelope.RequestMessageId
+			+ "; expected=" + Строка(ВерсияИсходногоЗапроса)
+			+ "; received=" + Строка(Envelope.EntityVersion);
+		ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONFIRMATION_VERSION_MISMATCH",
+			ТекстКонфликтаВерсии);
+		Брокер.BasicReject(DeliveryTag);
+		Возврат "VersionMismatch";
 	КонецЕсли;
 
 	Если ПДМ_EOR_НайтиInbox(Envelope.MessageId) Тогда
