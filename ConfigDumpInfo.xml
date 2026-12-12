@@ -99,7 +99,5 @@
 			<Metadata name="InformationRegister.ПДМ_СоответствиеОбъектов.Dimension.SourceObjectId" id="ea7f64b2-af0f-44b7-9583-6318c2e3f4ab"/>
 		</Metadata>
 		<Metadata name="Language.Русский" id="de748ee6-b5c0-4ad0-a13d-e8ab5de22be3" configVersion="a845055b360c54caad7cd2223a7cbeaf21985633"/>
-			<Metadata name="ScheduledJob.ПДМ_OutboxDispatcher" id="6d79a2b8-3a4b-4e81-a3b6-9a7c7c28f741"/>
-			<Metadata name="ScheduledJob.ПДМ_EORConsumer" id="9a2c31f6-4d81-4a2d-b2f6-8a3c4e7d9012"/>
 	</ConfigVersions>
 </ConfigDumpInfo>
