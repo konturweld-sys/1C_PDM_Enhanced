@@ -730,8 +730,7 @@
 
 Функция ПДМ_OutboxПолучитьОчередь(EventType)
 
-	Если EventType = "RegisterEntityRequested"
-		Или EventType = "EntityVersionUpdated" Тогда
+	Если EventType = "RegisterEntityRequested" Тогда
 		Возврат "pdm_to_eor_events";
 	КонецЕсли;
 
