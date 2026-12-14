@@ -1671,9 +1671,9 @@
 	КонецЕсли;
 
 	НастройкиPDM = ПДМ_ПолучитьНастройки();
-	Если НастройкиPDM.SourceSystemInstance <> Envelope.SourceSystemInstance Тогда
+	Если НастройкиPDM.SourceSystemInstance <> Envelope.OriginSourceSystemInstance Тогда
 		ПДМ_ЖурналИнтеграции.Записать("ERROR", "EOR_CONSUMER_WRONG_INSTANCE",
-			"Подтверждение адресовано другому экземпляру PDM: " + Envelope.SourceSystemInstance);
+			"Подтверждение содержит другой исходный экземпляр PDM: " + Envelope.OriginSourceSystemInstance);
 		Брокер.BasicReject(DeliveryTag);
 		Возврат "Rejected";
 	КонецЕсли;
@@ -1737,7 +1737,7 @@
 			И НРег(СуществующийEntityId) <> Envelope.EntityId Тогда
 			ОтменитьТранзакцию();
 			ТекстКонфликта = "MAPPING_CONFLICT: SourceSystemInstance="
-				+ Envelope.SourceSystemInstance
+				+ Envelope.OriginSourceSystemInstance
 				+ "; SourceObjectId=" + Envelope.SourceObjectId
 				+ "; existing EntityId=" + СуществующийEntityId
 				+ "; incoming EntityId=" + Envelope.EntityId
