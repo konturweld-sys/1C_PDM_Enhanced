@@ -1449,10 +1449,24 @@
 	Если Не ПДМ_EOR_ПроверитьUUID(RequestMessageId) Тогда
 		ВызватьИсключение "EOR_CONFIRMATION_INVALID_REQUEST_MESSAGE_ID.";
 	КонецЕсли;
-	Если PayloadCausationId <> CausationId
+	// SourceSystemInstance в Envelope — отправитель подтверждения (EOR).
+	// В Payload.SourceSystemInstance — владелец исходного объекта (PDM).
+	// Код EOR сверяется с доверенным идентификатором, согласованным
+	// с EOR_RabbitMQТранспорт.ПрочитатьНастройки().
+	ОжидаемыйEORSourceSystemInstance = "1C_EOR";
+	НастройкиPDM = ПДМ_ПолучитьНастройки();
+
+	Если SourceSystemInstance <> ОжидаемыйEORSourceSystemInstance Тогда
+		ВызватьИсключение "EOR_CONFIRMATION_UNTRUSTED_SENDER: " + SourceSystemInstance;
+	КонецЕсли;
+
+	Если ТипЗнч(PayloadSourceSystemInstance) <> Тип("Строка")
+		Или ПустаяСтрока(СокрЛП(PayloadSourceSystemInstance))
+		Или СтрДлина(PayloadSourceSystemInstance) > 50
+		Или PayloadSourceSystemInstance <> НастройкиPDM.SourceSystemInstance
+		Или PayloadCausationId <> CausationId
 		Или CausationId <> RequestMessageId
 		Или CorrelationId <> RequestMessageId
-		Или PayloadSourceSystemInstance <> SourceSystemInstance
 		Или PayloadSourceObjectId <> SourceObjectId
 		Или PayloadEntityType <> EntityType
 		Или PayloadEntityVersion <> EntityVersion Тогда
@@ -1464,6 +1478,7 @@
 	Результат.Вставить("CreatedAtUtc", CreatedAtUtc);
 	Результат.Вставить("EventTimestampUtc", EventTimestampUtc);
 	Результат.Вставить("SourceSystemInstance", SourceSystemInstance);
+	Результат.Вставить("OriginSourceSystemInstance", PayloadSourceSystemInstance);
 	Результат.Вставить("EntityId", НРег(EntityId));
 	Результат.Вставить("SourceObjectId", НРег(SourceObjectId));
 	Результат.Вставить("EntityType", EntityType);
@@ -1491,7 +1506,7 @@
 	|   И Outbox.SourceObjectId = &SourceObjectId
 	|   И Outbox.EventType = &EventType";
 	Запрос.УстановитьПараметр("RequestMessageId", Envelope.RequestMessageId);
-	Запрос.УстановитьПараметр("SourceSystemInstance", Envelope.SourceSystemInstance);
+	Запрос.УстановитьПараметр("SourceSystemInstance", Envelope.OriginSourceSystemInstance);
 	Запрос.УстановитьПараметр("SourceObjectId", Envelope.SourceObjectId);
 	Запрос.УстановитьПараметр("EventType", "RegisterEntityRequested");
 	Выборка = Запрос.Выполнить().Выбрать();
@@ -1564,7 +1579,7 @@
 	ХешЗначимыхДанных = ПДМ_ПолучитьХешЗначимыхПолей(Payload);
 
 	ЗаписьСоответствия = РегистрыСведений.ПДМ_СоответствиеОбъектов.СоздатьМенеджерЗаписи();
-	ЗаписьСоответствия.SourceSystemInstance = Envelope.SourceSystemInstance;
+	ЗаписьСоответствия.SourceSystemInstance = Envelope.OriginSourceSystemInstance;
 	ЗаписьСоответствия.SourceObjectId = Envelope.SourceObjectId;
 	ЗаписьСоответствия.EntityId = Envelope.EntityId;
 	ЗаписьСоответствия.EntityType = Envelope.EntityType;
@@ -1588,7 +1603,7 @@
 	Событие.Вставить("MessageId", MessageId);
 	Событие.Вставить("CreatedAtUtc", ДатаUTCСтрока);
 	Событие.Вставить("EventTimestampUtc", ДатаUTCСтрока);
-	Событие.Вставить("SourceSystemInstance", Envelope.SourceSystemInstance);
+	Событие.Вставить("SourceSystemInstance", Envelope.OriginSourceSystemInstance);
 	Событие.Вставить("EntityId", Envelope.EntityId);
 	Событие.Вставить("SourceObjectId", Envelope.SourceObjectId);
 	Событие.Вставить("EntityType", "Nomenclature");
@@ -1608,7 +1623,7 @@
 	ЗаписьOutbox = РегистрыСведений.ПДМ_OutboxИнтеграции.СоздатьМенеджерЗаписи();
 	ЗаписьOutbox.MessageId = MessageId;
 	ЗаписьOutbox.CreatedAtUtc = ДатаUTC;
-	ЗаписьOutbox.SourceSystemInstance = Envelope.SourceSystemInstance;
+	ЗаписьOutbox.SourceSystemInstance = Envelope.OriginSourceSystemInstance;
 	ЗаписьOutbox.EntityId = Envelope.EntityId;
 	ЗаписьOutbox.SourceObjectId = Envelope.SourceObjectId;
 	ЗаписьOutbox.EntityType = "Nomenclature";
@@ -1704,7 +1719,7 @@
 		ЭлементБлокировки = Блокировка.Добавить("РегистрСведений.ПДМ_InboxИнтеграции");
 		ЭлементБлокировки.УстановитьЗначение("MessageId", Envelope.MessageId);
 		ЭлементБлокировки = Блокировка.Добавить("РегистрСведений.ПДМ_СоответствиеОбъектов");
-		ЭлементБлокировки.УстановитьЗначение("SourceSystemInstance", Envelope.SourceSystemInstance);
+		ЭлементБлокировки.УстановитьЗначение("SourceSystemInstance", Envelope.OriginSourceSystemInstance);
 		ЭлементБлокировки.УстановитьЗначение("SourceObjectId", Envelope.SourceObjectId);
 		Блокировка.Заблокировать();
 
@@ -1715,7 +1730,7 @@
 		КонецЕсли;
 
 		СуществующийEntityId = ПДМ_EOR_НайтиСоответствие(
-			Envelope.SourceSystemInstance,
+			Envelope.OriginSourceSystemInstance,
 			Envelope.SourceObjectId
 		);
 		Если Не ПустаяСтрока(СуществующийEntityId)
