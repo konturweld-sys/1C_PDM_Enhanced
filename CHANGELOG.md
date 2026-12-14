@@ -102,4 +102,5 @@
 - Канонический SHA-256 Payload: [`cfc8e91de56fdfa6809fec7505b28891624a8372`](https://github.com/konturweld-sys/1C_PDM_Enhanced/commit/cfc8e91de56fdfa6809fec7505b28891624a8372)
 - SchemaVersion Outbox как строка: [`7e93a71c3a962c72d524f20ca98ceb8dbbf675e3`](https://github.com/konturweld-sys/1C_PDM_Enhanced/commit/7e93a71c3a962c72d524f20ca98ceb8dbbf675e3)
 - UTF-8 без BOM: [`b9c50f6f3c4174cf90b5a8a357008e0eeedd3a12`](https://github.com/konturweld-sys/1C_PDM_Enhanced/commit/b9c50f6f3c4174cf90b5a8a357008e0eeedd3a12)
-- Повышение версии до 1.00.8: ожидается коммитом текущего изменения.
+- Повышение версии до 1.00.8: [\`f1af71d00d3eef4b1fef801d42f11c9e1b60542c\`](https://github.com/konturweld-sys/1C_PDM_Enhanced/commit/f1af71d00d3eef4b1fef801d42f11c9e1b60542c)
+- Фиксация журнала версии 1.00.8: [\`79cb0a95f7c6ef8e1542ebd658e76173193c4aca\`](https://github.com/konturweld-sys/1C_PDM_Enhanced/commit/79cb0a95f7c6ef8e1542ebd658e76173193c4aca)
