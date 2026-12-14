@@ -201,8 +201,17 @@
 	ДатаUTC = ТекущаяУниверсальнаяДата();
 	ДатаUTCСтрока = Формат(ДатаUTC, "ДФ=yyyy-MM-dd'T'HH:mm:ss'Z'");
 
+	// EOR Inbox требует идентификаторы регистрации и исходный снимок.
+	// Снимок формируется тем же валидируемым сериализатором, который
+	// используется для последующей передачи PDM → ERP.
 	Payload = Новый Структура;
-	Payload.Вставить("Наименование", Наименование);
+	Payload.Вставить("SourceObjectId", SourceObjectId);
+	Payload.Вставить("EntityType", "Nomenclature");
+	Payload.Вставить("EntityVersion", 1);
+	Payload.Вставить(
+		"InitialSnapshot",
+		ПДМ_СформироватьПакетНоменклатуры(Источник)
+	);
 
 	Envelope = Новый Структура;
 	Envelope.Вставить("MessageId", MessageId);
