@@ -1,49 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<IntegrationContract name="CorporateIntegrationMessage" version="1" format="JSON" status="design">
-  <Purpose>Единый версионируемый конверт событий между адаптерами корпоративных систем через RabbitMQ.</Purpose>
+<IntegrationContract name="CorporateIntegrationMessage" version="1.0" format="JSON" status="implemented-gate-2">
+  <Purpose>Фактический общий Envelope реализованного обмена PDM, EOR и ERP через RabbitMQ.</Purpose>
   <DeliverySemantics>AtLeastOnce</DeliverySemantics>
-  <ConsumerRequirement>Идемпотентная обработка по MessageId; повторная доставка ожидаема.</ConsumerRequirement>
+  <ConsumerRequirement>Идемпотентная обработка по MessageId; повторная доставка ожидаема и не должна повторять бизнес-эффект.</ConsumerRequirement>
   <Fields>
     <Field name="MessageId" type="uuid" required="true" immutable="true"/>
-    <Field name="CorrelationId" type="uuid" required="false"/>
-    <Field name="CausationId" type="uuid" required="false"/>
+    <Field name="CreatedAtUtc" type="string" required="true" description="UTC timestamp string; входящие EOR handlers check non-empty string."/>
+    <Field name="EventTimestampUtc" type="string" required="true" description="UTC timestamp string; входящие EOR handlers check non-empty string."/>
     <Field name="SourceSystemInstance" type="string" required="true" maxLength="50"/>
-    <Field name="EntityId" type="uuid" required="true"/>
+    <Field name="EntityId" type="uuid" required="false" description="Отсутствует в первичном RegisterEntityRequested до назначения EntityId в EOR; обязателен в последующих потоках, где сущность уже зарегистрирована."/>
     <Field name="SourceObjectId" type="string" required="true" maxLength="150"/>
-    <Field name="EntityType" type="string" required="true" maxLength="50"/>
+    <Field name="EntityType" type="string" required="true" maxLength="50" const="Nomenclature"/>
     <Field name="EventType" type="string" required="true" maxLength="128"/>
-    <Field name="EntityVersion" type="integer" required="true" minimum="1"/>
-    <Field name="Timestamp" type="datetime-utc" required="true"/>
+    <Field name="EntityVersion" type="number" required="true" minimum="1"/>
     <Field name="SchemaVersion" type="string" required="true" const="1.0"/>
+    <Field name="CorrelationId" type="string" required="true" maxLength="64"/>
+    <Field name="CausationId" type="string" required="true" maxLength="64"/>
     <Field name="Payload" type="json-object" required="true"/>
   </Fields>
   <Rules>
-    <Rule id="R1">MessageId создаётся один раз при формировании события и не меняется при повторных попытках доставки.</Rule>
-    <Rule id="R2">EntityId — устойчивый корпоративный UUID сущности; SourceObjectId — идентификатор объекта в системе-источнике.</Rule>
-    <Rule id="R3">EntityVersion монотонно увеличивается в пределах EntityId и EntityType; правило выделения версии должно быть атомарным в системе-владельце.</Rule>
-    <Rule id="R4">Payload содержит данные конкретного события, а не полную периодическую выгрузку справочника.</Rule>
-    <Rule id="R5">ACK отправляется только после фиксации результата обработки и записи Inbox в одной транзакции.</Rule>
-    <Rule id="R6">Повтор MessageId с тем же SHA-256 канонического JSON считается повторной доставкой; тот же MessageId с другим хешем считается конфликтом.</Rule>
-    <Rule id="R7">Exactly-once не гарантируется; используется at-least-once с идемпотентностью.</Rule>
-    <Rule id="R8">События разных бизнес-смыслов не смешиваются: создание, изменение состояния жизненного цикла, вывод из эксплуатации и физическое удаление — разные EventType.</Rule>
-    <Rule id="R9">Новый адаптер подключается к контракту без изменения ядра и существующих адаптеров.</Rule>
+    <Rule id="R1">MessageId создаётся один раз при формировании сообщения и не меняется при повторных попытках публикации.</Rule>
+    <Rule id="R2">EntityId создаёт только EOR; SourceObjectId принадлежит системе-источнику.</Rule>
+    <Rule id="R3">Для сущностей PDM EntityVersion назначает PDM. Первичная регистрация PDM отправляется с EntityVersion=1.</Rule>
+    <Rule id="R4">CorrelationId связывает сообщения одной бизнес-операции; CausationId указывает на непосредственное сообщение-причину. Для первичного RegisterEntityRequested PDM устанавливает оба значения равными MessageId.</Rule>
+    <Rule id="R5">SchemaVersion передаётся строкой "1.0".</Rule>
+    <Rule id="R6">Outbox создаётся в транзакции породившего его бизнес-изменения; сетевой вызов RabbitMQ выполняется после commit.</Rule>
+    <Rule id="R7">Inbox и бизнес-результат фиксируются атомарно; BasicAck отправляется только после commit.</Rule>
+    <Rule id="R8">Exactly-once не гарантируется; используется at-least-once с идемпотентностью.</Rule>
+    <Rule id="R9">Локальные EnvelopeHash и LastPayloadHash имеют разные области применения; PayloadHash не является обязательным общим полем каждого Envelope.</Rule>
+    <Rule id="R10">Текущий контракт Gate 2 не включает события жизненного цикла и изменения сущности в EOR; они требуют отдельного контракта Gate 3.</Rule>
   </Rules>
   <EventTypes>
-    <Event name="nomenclature.created" entityType="Nomenclature"/>
-    <Event name="nomenclature.lifecycle.changed" entityType="Nomenclature"/>
-    <Event name="nomenclature.retired" entityType="Nomenclature"/>
-    <Event name="nomenclature.deleted" entityType="Nomenclature"/>
-    <Event name="nomenclature-kind.created" entityType="NomenclatureKind"/>
-    <Event name="nomenclature-kind.changed" entityType="NomenclatureKind"/>
+    <Event name="RegisterEntityRequested" entityType="Nomenclature" direction="PDM-to-EOR"/>
+    <Event name="EntityRegistrationConfirmed" entityType="Nomenclature" direction="EOR-to-PDM"/>
+    <Event name="ItemSnapshotPublished" entityType="Nomenclature" direction="PDM-to-ERP"/>
+    <Event name="ERPSourceObjectRegistrationRequested" entityType="Nomenclature" direction="ERP-to-EOR"/>
+    <Event name="ERPSourceObjectRegistrationConfirmed" entityType="Nomenclature" direction="EOR-to-ERP"/>
   </EventTypes>
+  <Transport>
+    <Exchange>RabbitMQ default exchange (empty string).</Exchange>
+    <RoutingKey>Target queue name.</RoutingKey>
+    <PublisherConfirm required="true"/>
+    <MandatoryRouting required="true"/>
+    <QueueDeclarationByApplication>false</QueueDeclarationByApplication>
+  </Transport>
   <Compatibility>
-    <Rule>Изменение необязательных полей допускается в пределах совместимой SchemaVersion.</Rule>
-    <Rule>Несовместимое изменение оформляется новой SchemaVersion; существующие потребители не должны терять возможность обработки поддерживаемых версий.</Rule>
+    <Rule>Изменения совместимых полей оформляются без нарушения действующих потребителей; несовместимые изменения требуют новой SchemaVersion.</Rule>
   </Compatibility>
-  <OpenItems>
-    <Item>SourceSystemInstance — код экземпляра EOR, максимум 50 символов; EntityType — код типа сущности EOR, максимум 50 символов; SourceObjectId — локальный идентификатор объекта источника, максимум 150 символов по EOR. EntityId — UUID корпоративной сущности.</Item>
-    <Item>EntityVersion: выбрать и реализовать устойчивый источник версии для PDM-объектов без опоры на время клиента.</Item>
-    <Item>Состав Payload определить отдельно для каждого EventType и зафиксировать примерами.</Item>
-    <Item>Routing keys, exchange и очереди утвердить после согласования транспортного адаптера и миграционного плана.</Item>
-  </OpenItems>
+  <OutOfScope>
+    <Item>EntityVersionUpdated and EntityUpdated EOR events (Gate 3).</Item>
+    <Item>Lifecycle, tombstone, restore and status-transition events.</Item>
+    <Item>Additional EntityType values beyond Nomenclature in the current Gate 2 contract.</Item>
+  </OutOfScope>
 </IntegrationContract>
