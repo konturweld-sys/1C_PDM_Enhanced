@@ -14,7 +14,7 @@
     <Field name="EventType" type="string" required="true" maxLength="128"/>
     <Field name="EntityVersion" type="integer" required="true" minimum="1"/>
     <Field name="Timestamp" type="datetime-utc" required="true"/>
-    <Field name="SchemaVersion" type="integer" required="true" minimum="1"/>
+    <Field name="SchemaVersion" type="string" required="true" const="1.0"/>
     <Field name="Payload" type="json-object" required="true"/>
   </Fields>
   <Rules>
