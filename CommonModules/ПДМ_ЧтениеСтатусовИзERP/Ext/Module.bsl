@@ -26,7 +26,7 @@
     КонецЕсли;
 
     ПодключитьВнешнююКомпоненту(
-        "ОбщийМакет.PinkRabbitMQ",
+        "C:\1C\ExternalComponents\PinkRabbitMQ\PinkRabbitMQ64.dll",
         "BITERP",
         ТипВнешнейКомпоненты.Native
     );
