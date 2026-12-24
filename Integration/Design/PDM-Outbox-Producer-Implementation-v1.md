@@ -1,5 +1,7 @@
 # PDM transactional Outbox producer — implementation increment 1
 
+> **Исторический документ отдельного инкремента.** Описание отражает исходный этап проектирования producer, а не полный текущий объём реализации. Актуальный код `main` уже включает оба PDM Outbox EventType (`RegisterEntityRequested` и `ItemSnapshotPublished`), подтверждённую публикацию, EOR Consumer и сохранение соответствий. Текущая сквозная архитектура описана в [документации интеграции](https://github.com/konturweld-sys/1C_Document/blob/main/Интеграции/Фактическая-архитектура-PDM-EOR-ERP.md).
+
 Status: implemented in branch `implementation/eor-registration-outbox-producer`; requires Configurator compilation and execution tests on the PDM 8.3.12.1529 test infobase before merge/deployment.
 
 ## Scope
